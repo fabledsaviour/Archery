@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -17,7 +19,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Run tests and build APK
         run: ./gradlew testDebugUnitTest assembleDebug
+      - name: Name the APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk archery-tracker.apk
       - uses: actions/upload-artifact@v4
         with:
           name: archery-tracker-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: archery-tracker.apk
+      # Every push to main publishes a Release with the APK attached, so the newest build
+      # is always at https://github.com/fabledsaviour/archery/releases/latest/download/archery-tracker.apk
+      - name: Publish release
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Archery Tracker build ${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          files: archery-tracker.apk
+          body: |
+            **To install on your phone:** tap **archery-tracker.apk** below, open the downloaded file,
+            and allow installs from your browser when Android asks.
+
+            Built from ${{ github.sha }}. This is a debug build for testing.
