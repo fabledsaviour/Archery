@@ -1,6 +1,17 @@
 package com.archerytracker.ui
 
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.ShowChart
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -15,11 +26,10 @@ fun ArcheryNavHost(dao: ArcheryDao) {
 
     NavHost(nav, startDestination = "home") {
         composable("home") {
-            HomeScreen(
+            MainTabs(
                 dao = dao,
                 onNewRound = { nav.navigate("new") },
                 onOpenSession = { id, complete -> nav.navigate(if (complete) "detail/$id" else "score/$id") },
-                onStats = { nav.navigate("stats") },
             )
         }
         composable("new") {
@@ -51,8 +61,28 @@ fun ArcheryNavHost(dao: ArcheryDao) {
                 onDeleted = { nav.popBackStack("home", inclusive = false) },
             )
         }
-        composable("stats") {
-            StatsScreen(dao = dao, onBack = { nav.popBackStack() })
+    }
+}
+
+/** The two tabs on the first screen: the list of rounds and the dashboard. */
+@Composable
+fun MainTabs(dao: ArcheryDao, onNewRound: () -> Unit, onOpenSession: (id: Long, complete: Boolean) -> Unit, startTab: Int = 0) {
+    var tab by rememberSaveable { mutableIntStateOf(startTab) }
+    val bar = @Composable {
+        NavigationBar {
+            NavigationBarItem(
+                selected = tab == 0,
+                onClick = { tab = 0 },
+                icon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) },
+                label = { Text("Rounds") },
+            )
+            NavigationBarItem(
+                selected = tab == 1,
+                onClick = { tab = 1 },
+                icon = { Icon(Icons.Default.ShowChart, contentDescription = null) },
+                label = { Text("Dashboard") },
+            )
         }
     }
+    if (tab == 0) HomeScreen(dao, onNewRound, onOpenSession, bottomBar = bar) else DashboardScreen(dao, bottomBar = bar)
 }
