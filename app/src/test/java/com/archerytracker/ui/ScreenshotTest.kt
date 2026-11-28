@@ -1,0 +1,119 @@
+package com.archerytracker.ui
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.archerytracker.data.ArcheryDatabase
+import com.archerytracker.data.ArrowEntity
+import com.archerytracker.data.SessionEntity
+import com.archerytracker.domain.Scoring
+import com.archerytracker.domain.WaRounds
+import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import kotlin.random.Random
+
+/**
+ * Renders the main screens with sample data. Run with
+ * `./gradlew testDebugUnitTest -Droborazzi.test.record=true` to write PNGs to app/screenshots.
+ */
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi")
+class ScreenshotTest {
+    @get:Rule
+    val compose = createAndroidComposeRule<ComponentActivity>()
+
+    private lateinit var db: ArcheryDatabase
+    private var sessionId = 0L
+
+    @Before
+    fun setUp() {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), ArcheryDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        val dao = db.dao()
+        val round = WaRounds.all.first { it.name == "WA 70m (720)" }
+        val rng = Random(7)
+        runBlocking {
+            // An older finished round for history and stats.
+            listOf(598, 612, 604, 631).forEachIndexed { n, _ ->
+                val id = dao.insertSession(
+                    SessionEntity(
+                        roundName = round.name,
+                        segments = round.encodeSegments(),
+                        startedAt = 1_760_000_000_000L + n * 86_400_000L * 7,
+                        completedAt = 1_760_000_000_000L + n * 86_400_000L * 7 + 7_200_000L,
+                    ),
+                )
+                repeat(round.totalArrows) { i -> dao.insertArrow(sampleArrow(id, i / 6, i % 6, rng, spread = 0.22f - n * 0.02f)) }
+            }
+            // A round in progress: 4 ends shot, 2 arrows into the 5th.
+            sessionId = dao.insertSession(
+                SessionEntity(roundName = round.name, segments = round.encodeSegments(), startedAt = 1_764_300_000_000L),
+            )
+            repeat(26) { i -> dao.insertArrow(sampleArrow(sessionId, i / 6, i % 6, rng, spread = 0.18f)) }
+        }
+    }
+
+    private fun sampleArrow(sessionId: Long, end: Int, index: Int, rng: Random, spread: Float): ArrowEntity {
+        val x = 0.08f + (rng.nextFloat() - 0.5f) * 2 * spread
+        val y = -0.06f + (rng.nextFloat() - 0.5f) * 2 * spread
+        return ArrowEntity(
+            sessionId = sessionId,
+            endIndex = end,
+            arrowIndex = index,
+            value = Scoring.valueAt(com.archerytracker.domain.TargetFace.FULL_122, x, y).name,
+            x = x,
+            y = y,
+        )
+    }
+
+    @After
+    fun tearDown() = db.close()
+
+    private fun capture(name: String) {
+        compose.waitForIdle()
+        Thread.sleep(300)
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("screenshots/$name.png")
+    }
+
+    @Test
+    fun home() {
+        compose.setContent { ArcheryTheme { HomeScreen(db.dao(), {}, { _, _ -> }, {}) } }
+        capture("1-home")
+    }
+
+    @Test
+    fun newRound() {
+        compose.setContent { ArcheryTheme { NewRoundScreen(db.dao(), {}, {}) } }
+        capture("2-new-round")
+    }
+
+    @Test
+    fun scoringTarget() {
+        compose.setContent { ArcheryTheme { ScoringScreen(db.dao(), sessionId, {}, {}) } }
+        capture("3-scoring-target")
+    }
+
+    @Test
+    fun detail() {
+        compose.setContent { ArcheryTheme { DetailScreen(db.dao(), 4, {}, {}, {}) } }
+        capture("4-round-summary")
+        compose.onNode(androidx.compose.ui.test.hasText("WA 70m (720)")).assertExists()
+    }
+
+    @Test
+    fun stats() {
+        compose.setContent { ArcheryTheme { StatsScreen(db.dao(), {}) } }
+        capture("5-stats")
+    }
+}

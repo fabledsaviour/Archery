@@ -1,0 +1,34 @@
+# Archery Tracker
+
+An Android app for scoring World Archery target rounds for one archer.
+
+## What it does
+
+- **Start a round** from WA presets (18m, 25m, 720 rounds at 70/60/50m, compound 50m, 1440) or a custom round.
+- **Score each end** by pressing where the arrow landed on the target face, or with a keypad (X, 10–1, M).
+  Arrows on a line score the higher ring. Undo, remove an arrow, or tap any end on the scorecard to fix it.
+- **Round summary** with total, average per arrow, hits, 10s and Xs, a full scorecard, and your **grouping**:
+  every placed arrow on the face, the group centre and average spread in cm.
+- **History** of every round, and **stats** per round type: best, average and score over time.
+
+Everything is stored on the phone (Room database). No account or internet needed. Android 8.0+.
+
+## Building
+
+Open the folder in Android Studio, or run:
+
+```
+./gradlew assembleDebug        # APK in app/build/outputs/apk/debug/
+./gradlew testDebugUnitTest    # scoring tests and screen renders
+```
+
+Every push to `main` also builds the APK on GitHub Actions; download it from the run's artifacts.
+
+Screenshots of the main screens are in `app/screenshots/`. To refresh them:
+`./gradlew testDebugUnitTest -Droborazzi.test.record=true`.
+
+## Code layout
+
+- `domain/` – rounds, target faces, scoring geometry, summaries and grouping (plain Kotlin, unit tested)
+- `data/` – Room entities and DAO
+- `ui/` – Jetpack Compose screens: home, new round, scoring, round summary, stats
