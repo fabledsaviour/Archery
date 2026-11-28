@@ -14,7 +14,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
@@ -60,7 +59,7 @@ fun HomeScreen(
     dao: ArcheryDao,
     onNewRound: () -> Unit,
     onOpenSession: (id: Long, complete: Boolean) -> Unit,
-    onStats: () -> Unit,
+    bottomBar: @Composable () -> Unit = {},
 ) {
     val sessions by remember { dao.observeSessions() }.collectAsState(initial = null)
     var toDelete by remember { mutableStateOf<SessionWithArrows?>(null) }
@@ -96,10 +95,10 @@ fun HomeScreen(
                 title = { Text("Archery Tracker") },
                 actions = {
                     IconButton(onClick = startImport) { Icon(Icons.Default.UploadFile, contentDescription = "Import from CSV") }
-                    IconButton(onClick = onStats) { Icon(Icons.Default.ShowChart, contentDescription = "Stats") }
                 },
             )
         },
+        bottomBar = bottomBar,
         floatingActionButton = {
             ExtendedFloatingActionButton(
                 onClick = onNewRound,
@@ -122,7 +121,7 @@ fun HomeScreen(
                 }
             }
             else -> LazyColumn(
-                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 96.dp),
+                contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 88.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item {

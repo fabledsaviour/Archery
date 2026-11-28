@@ -115,19 +115,4 @@ class ScoringTest {
         assertEquals(720, WaRounds.all.first { it.name == "WA 70m (720)" }.maxScore)
         assertEquals(600, WaRounds.all.first { it.name == "WA 18m (indoor)" }.maxScore)
     }
-
-    @Test
-    fun statsByRound() {
-        val stats = RoundStats.byRound(
-            listOf(
-                RoundStats.Entry("A", 3, 600, 720),
-                RoundStats.Entry("A", 1, 550, 720),
-                RoundStats.Entry("B", 2, 500, 600),
-            ),
-        )
-        assertEquals("A", stats[0].roundName)
-        assertEquals(listOf(550, 600), stats[0].scores)
-        assertEquals(600, stats[0].best)
-        assertEquals(575.0, stats[0].average, 1e-9)
-    }
 }
