@@ -2,6 +2,7 @@ package com.archerytracker.ui
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ShowChart
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -64,7 +65,7 @@ fun ArcheryNavHost(dao: ArcheryDao) {
     }
 }
 
-/** The two tabs on the first screen: the list of rounds and the dashboard. */
+/** The tabs on the first screen: the list of rounds, the dashboard and the archer's profile. */
 @Composable
 fun MainTabs(dao: ArcheryDao, onNewRound: () -> Unit, onOpenSession: (id: Long, complete: Boolean) -> Unit, startTab: Int = 0) {
     var tab by rememberSaveable { mutableIntStateOf(startTab) }
@@ -82,7 +83,17 @@ fun MainTabs(dao: ArcheryDao, onNewRound: () -> Unit, onOpenSession: (id: Long, 
                 icon = { Icon(Icons.Default.ShowChart, contentDescription = null) },
                 label = { Text("Dashboard") },
             )
+            NavigationBarItem(
+                selected = tab == 2,
+                onClick = { tab = 2 },
+                icon = { Icon(Icons.Default.Person, contentDescription = null) },
+                label = { Text("Profile") },
+            )
         }
     }
-    if (tab == 0) HomeScreen(dao, onNewRound, onOpenSession, bottomBar = bar) else DashboardScreen(dao, bottomBar = bar)
+    when (tab) {
+        0 -> HomeScreen(dao, onNewRound, onOpenSession, bottomBar = bar)
+        1 -> DashboardScreen(dao, bottomBar = bar)
+        else -> ProfileScreen(dao, bottomBar = bar)
+    }
 }

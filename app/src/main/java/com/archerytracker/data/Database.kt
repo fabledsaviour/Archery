@@ -18,6 +18,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
 import androidx.room.Update
+import androidx.room.Upsert
 import com.archerytracker.domain.Arrow
 import com.archerytracker.domain.ArrowValue
 import com.archerytracker.domain.RoundDefinition
@@ -136,13 +137,33 @@ interface ArcheryDao {
 
     @Insert
     suspend fun insertSessions(sessions: List<SessionEntity>)
+
+    // Profile and marks
+    @Query("SELECT * FROM profile WHERE id = 1")
+    suspend fun profile(): ProfileEntity?
+
+    @Query("SELECT * FROM profile WHERE id = 1")
+    fun observeProfile(): Flow<ProfileEntity?>
+
+    @Upsert
+    suspend fun saveProfile(profile: ProfileEntity)
+
+    /** Yards first, then metres, each nearest first. */
+    @Query("SELECT * FROM marks ORDER BY inYards DESC, distance ASC")
+    fun observeMarks(): Flow<List<MarkEntity>>
+
+    @Insert
+    suspend fun insertMark(mark: MarkEntity): Long
+
+    @Query("DELETE FROM marks WHERE id = :id")
+    suspend fun deleteMark(id: Long)
 }
 
 @Database(
-    entities = [SessionEntity::class, ArrowEntity::class],
-    version = 2,
+    entities = [SessionEntity::class, ArrowEntity::class, ProfileEntity::class, MarkEntity::class],
+    version = 3,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
 )
 abstract class ArcheryDatabase : RoomDatabase() {
     abstract fun dao(): ArcheryDao

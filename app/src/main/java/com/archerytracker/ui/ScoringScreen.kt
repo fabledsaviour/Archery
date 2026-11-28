@@ -40,6 +40,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -181,6 +182,7 @@ fun ScoringScreen(
     var useTarget by rememberSaveable { mutableStateOf(true) }
     var confirmFinish by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
+    val marks by remember { dao.observeMarks() }.collectAsState(initial = emptyList())
 
     Scaffold(
         topBar = {
@@ -208,6 +210,9 @@ fun ScoringScreen(
                 Column(Modifier.weight(1f)) {
                     Text("End ${s.currentEnd + 1} of ${s.ends.size}", style = MaterialTheme.typography.titleLarge)
                     Text("${segment.distanceLabel} · ${segment.face.label}", style = MaterialTheme.typography.bodyMedium)
+                    marks.firstOrNull { it.distance == segment.distance && it.inYards == segment.inYards }?.let {
+                        Text("Mark: ${it.mark}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                    }
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text("${s.runningTotal}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)

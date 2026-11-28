@@ -4,6 +4,7 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
+import com.archerytracker.domain.BowType
 import com.archerytracker.domain.CsvImport
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -47,6 +48,27 @@ class ImportAndMigrationTest {
         assertEquals(376, league.summary.total)
         assertEquals(3, league.summary.golds)
         assertEquals(60, league.summary.arrows)
+        db.close()
+    }
+
+    @Test
+    fun profileAndMarksAreSaved() = runBlocking {
+        val db = memoryDb()
+        val dao = db.dao()
+        assertNull(dao.profile())
+        dao.saveProfile(ProfileEntity(name = "Craig", bowType = BowType.BAREBOW.name))
+        dao.saveProfile(dao.profile()!!.copy(drawLength = "28"))
+        val p = dao.profile()!!
+        assertEquals("Craig", p.name)
+        assertEquals(BowType.BAREBOW, p.bow)
+        assertEquals("28", p.drawLength)
+
+        dao.insertMark(MarkEntity(distance = 50, inYards = false, mark = "Point on"))
+        val id = dao.insertMark(MarkEntity(distance = 20, inYards = true, mark = "3rd stitch"))
+        dao.insertMark(MarkEntity(distance = 30, inYards = false, mark = "6th stitch"))
+        assertEquals(listOf("20yd", "30m", "50m"), dao.observeMarks().first().map { it.distanceLabel })
+        dao.deleteMark(id)
+        assertEquals(2, dao.observeMarks().first().size)
         db.close()
     }
 

@@ -65,6 +65,8 @@ class ScreenshotTest {
                 )
                 repeat(round.totalArrows) { i -> dao.insertArrow(sampleArrow(id, i / 6, i % 6, rng, spread = 0.22f - n * 0.02f)) }
             }
+            dao.insertMark(com.archerytracker.data.MarkEntity(distance = 20, inYards = true, mark = "3rd stitch"))
+            dao.insertMark(com.archerytracker.data.MarkEntity(distance = 70, inYards = false, mark = "Point on, 1 stitch"))
             // A round in progress: 4 ends shot, 2 arrows into the 5th.
             sessionId = dao.insertSession(
                 SessionEntity(roundName = round.name, segments = round.encodeSegments(), startedAt = 1_764_300_000_000L),
@@ -184,5 +186,23 @@ class ScreenshotTest {
         }
         compose.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(androidx.compose.ui.test.hasText("By year"))
         capture("8-dashboard-ends", "By year")
+    }
+
+    @Test
+    fun profile() {
+        runBlocking {
+            db.dao().saveProfile(
+                com.archerytracker.data.ProfileEntity(
+                    name = "Sam Archer", club = "Riverside Bowmen", bowType = "BAREBOW",
+                    drawLength = "28.5", braceHeight = "8.75", markedWeight = "32", weightOnFingers = "35.5",
+                    tiller = "+3mm", arrowSpine = "600", arrowLength = "29.5", pointWeight = "120",
+                    fletchings = "3 x 1.75in vanes", arrowNotes = "Easton Carbon One",
+                ),
+            )
+        }
+        compose.setContent { ArcheryTheme { MainTabs(db.dao(), {}, { _, _ -> }, startTab = 2) } }
+        capture("9-profile", "Riverside Bowmen")
+        compose.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(androidx.compose.ui.test.hasText("Add mark"))
+        capture("10-profile-marks", "3rd stitch")
     }
 }
