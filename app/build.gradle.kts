@@ -17,7 +17,22 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        // A fixed key for test builds, so a new APK from any machine (including GitHub
+        // Actions) installs over the previous one and keeps the app's data. It is not
+        // secret and must not be used for a Play Store release.
+        create("test") {
+            storeFile = rootProject.file("keystore/test-signing.keystore")
+            storePassword = "archery-test"
+            keyAlias = "archery-test"
+            keyPassword = "archery-test"
+        }
+    }
+
     buildTypes {
+        debug {
+            signingConfig = signingConfigs.getByName("test")
+        }
         release {
             isMinifyEnabled = false
         }
