@@ -109,7 +109,7 @@ fun DetailScreen(
                         FilterChip(
                             selected = segmentFilter == i || (segmentFilter == -1 && i == 0),
                             onClick = { segmentFilter = i },
-                            label = { Text("${seg.distanceMeters}m") },
+                            label = { Text(seg.distanceLabel) },
                         )
                     }
                 }

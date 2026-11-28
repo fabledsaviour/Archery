@@ -189,7 +189,7 @@ fun ScoringScreen(dao: ArcheryDao, sessionId: Long, onBack: () -> Unit, onFinish
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("End ${s.currentEnd + 1} of ${s.ends.size}", style = MaterialTheme.typography.titleLarge)
-                    Text("${segment.distanceMeters}m · ${segment.face.label}", style = MaterialTheme.typography.bodyMedium)
+                    Text("${segment.distanceLabel} · ${segment.face.label}", style = MaterialTheme.typography.bodyMedium)
                 }
                 Column(horizontalAlignment = Alignment.End) {
                     Text("${s.runningTotal}", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)

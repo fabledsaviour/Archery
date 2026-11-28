@@ -60,14 +60,21 @@ enum class TargetFace(val label: String, val diameterCm: Int, val lowestRing: In
             ArrowValue.M
 }
 
-/** One distance of a round, e.g. 36 arrows at 70m on a 122cm face in ends of 6. */
+/**
+ * One distance of a round, e.g. 36 arrows at 70m on a 122cm face in ends of 6.
+ * [distance] is in yards when [inYards] is true, otherwise metres.
+ */
 data class RoundSegment(
-    val distanceMeters: Int,
+    val distance: Int,
     val face: TargetFace,
     val ends: Int,
     val arrowsPerEnd: Int,
+    val inYards: Boolean = false,
 ) {
     val arrows: Int get() = ends * arrowsPerEnd
+
+    /** e.g. "70m" or "20yd". */
+    val distanceLabel: String get() = if (inYards) "${distance}yd" else "${distance}m"
 }
 
 data class RoundDefinition(
@@ -104,29 +111,34 @@ data class RoundDefinition(
     /** A one-line description such as "70m · 122cm · 12×6". */
     val description: String
         get() = segments.joinToString(" + ") {
-            "${it.distanceMeters}m · ${it.face.label} · ${it.ends}×${it.arrowsPerEnd}"
+            "${it.distanceLabel} · ${it.face.label} · ${it.ends}×${it.arrowsPerEnd}"
         }
 
-    /** Encodes the segments for storage, e.g. "70|FULL_122|12|6;50|FULL_80|12|3". */
+    /**
+     * Encodes the segments for storage, e.g. "70|FULL_122|12|6;50|FULL_80|12|3".
+     * Yard distances get a "y" suffix, e.g. "20y|FULL_60|10|6".
+     */
     fun encodeSegments(): String = segments.joinToString(";") {
-        "${it.distanceMeters}|${it.face.name}|${it.ends}|${it.arrowsPerEnd}"
+        "${it.distance}${if (it.inYards) "y" else ""}|${it.face.name}|${it.ends}|${it.arrowsPerEnd}"
     }
 
     companion object {
         fun decodeSegments(encoded: String): List<RoundSegment> =
             encoded.split(";").filter { it.isNotBlank() }.map { part ->
                 val (distance, face, ends, perEnd) = part.split("|")
-                RoundSegment(distance.toInt(), TargetFace.valueOf(face), ends.toInt(), perEnd.toInt())
+                val yards = distance.endsWith("y")
+                RoundSegment(distance.removeSuffix("y").toInt(), TargetFace.valueOf(face), ends.toInt(), perEnd.toInt(), yards)
             }
     }
 }
 
-/** Standard World Archery rounds offered when starting a new round. */
+/** Standard rounds offered when starting a new round: World Archery plus the Portsmouth. */
 object WaRounds {
     private fun single(name: String, distance: Int, face: TargetFace, ends: Int, perEnd: Int) =
         RoundDefinition(name, listOf(RoundSegment(distance, face, ends, perEnd)))
 
     val all: List<RoundDefinition> = listOf(
+        RoundDefinition("Portsmouth", listOf(RoundSegment(20, TargetFace.FULL_60, 20, 3, inYards = true))),
         single("WA 18m (indoor)", 18, TargetFace.FULL_40, 20, 3),
         single("WA 18m triple spot", 18, TargetFace.TRIPLE_40, 20, 3),
         single("WA 25m (indoor)", 25, TargetFace.FULL_60, 20, 3),

@@ -86,12 +86,26 @@ class ScoringTest {
         assertEquals(144, round.totalArrows)
         assertEquals(1440, round.maxScore)
         assertEquals(36, round.totalEnds)
-        assertEquals(90, round.segmentForEnd(0).distanceMeters)
-        assertEquals(70, round.segmentForEnd(6).distanceMeters)
-        assertEquals(50, round.segmentForEnd(12).distanceMeters)
+        assertEquals(90, round.segmentForEnd(0).distance)
+        assertEquals(70, round.segmentForEnd(6).distance)
+        assertEquals(50, round.segmentForEnd(12).distance)
         assertEquals(3, round.arrowsInEnd(12))
-        assertEquals(30, round.segmentForEnd(35).distanceMeters)
+        assertEquals(30, round.segmentForEnd(35).distance)
         assertEquals(24, round.firstEndOfSegment(3))
+        assertEquals(round.segments, RoundDefinition.decodeSegments(round.encodeSegments()))
+    }
+
+    @Test
+    fun portsmouthIsTwentyYards() {
+        val round = WaRounds.all.first { it.name == "Portsmouth" }
+        val seg = round.segments.single()
+        assertEquals(20, seg.distance)
+        assertTrue(seg.inYards)
+        assertEquals(TargetFace.FULL_60, seg.face)
+        assertEquals(60, round.totalArrows)
+        assertEquals(600, round.maxScore)
+        assertEquals("20yd · 60cm · 20×3", round.description)
+        assertEquals("20y|FULL_60|20|3", round.encodeSegments())
         assertEquals(round.segments, RoundDefinition.decodeSegments(round.encodeSegments()))
     }
 

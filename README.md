@@ -4,7 +4,7 @@ An Android app for scoring World Archery target rounds for one archer.
 
 ## What it does
 
-- **Start a round** from WA presets (18m, 25m, 720 rounds at 70/60/50m, compound 50m, 1440) or a custom round.
+- **Start a round** from presets (Portsmouth at 20yd, WA 18m, 25m, 720 rounds at 70/60/50m, compound 50m, 1440) or a custom round.
 - **Score each end** by pressing where the arrow landed on the target face, or with a keypad (X, 10–1, M).
   Arrows on a line score the higher ring. Undo, remove an arrow, or tap any end on the scorecard to fix it.
 - **Round summary** with total, average per arrow, hits, 10s and Xs, a full scorecard, and your **grouping**:

@@ -66,7 +66,7 @@ fun NewRoundScreen(dao: ArcheryDao, onBack: () -> Unit, onStarted: (Long) -> Uni
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            item { Text("World Archery rounds", style = MaterialTheme.typography.titleSmall) }
+            item { Text("Standard rounds", style = MaterialTheme.typography.titleSmall) }
             items(WaRounds.all) { round ->
                 Card(Modifier.fillMaxWidth().clickable { start(round) }) {
                     Column(Modifier.padding(16.dp)) {
@@ -94,6 +94,7 @@ private fun CustomRoundForm(onStart: (RoundDefinition) -> Unit) {
     var ends by remember { mutableStateOf("10") }
     var perEnd by remember { mutableStateOf("6") }
     var face by remember { mutableStateOf(TargetFace.FULL_40) }
+    var yards by remember { mutableStateOf(false) }
 
     val d = distance.toIntOrNull()
     val e = ends.toIntOrNull()
@@ -104,9 +105,13 @@ private fun CustomRoundForm(onStart: (RoundDefinition) -> Unit) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                NumberField("Distance (m)", distance, { distance = it }, Modifier.weight(1f))
+                NumberField(if (yards) "Distance (yd)" else "Distance (m)", distance, { distance = it }, Modifier.weight(1f))
                 NumberField("Ends", ends, { ends = it }, Modifier.weight(1f))
                 NumberField("Arrows/end", perEnd, { perEnd = it }, Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = !yards, onClick = { yards = false }, label = { Text("Metres") })
+                FilterChip(selected = yards, onClick = { yards = true }, label = { Text("Yards") })
             }
             Text("Target face", style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -116,7 +121,7 @@ private fun CustomRoundForm(onStart: (RoundDefinition) -> Unit) {
             }
             Button(
                 enabled = valid,
-                onClick = { onStart(RoundDefinition(name.trim(), listOf(RoundSegment(d!!, face, e!!, p!!)))) },
+                onClick = { onStart(RoundDefinition(name.trim(), listOf(RoundSegment(d!!, face, e!!, p!!, inYards = yards)))) },
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Start custom round") }
         }
