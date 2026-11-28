@@ -22,7 +22,10 @@ Open the folder in Android Studio, or run:
 ./gradlew testDebugUnitTest    # scoring tests and screen renders
 ```
 
-Every push to `main` also builds the APK on GitHub Actions; download it from the run's artifacts.
+Every push to `main` builds the APK on GitHub Actions and publishes it as a Release.
+The newest build is always at
+<https://github.com/fabledsaviour/archery/releases/latest/download/archery-tracker.apk>:
+open that link on your phone, then open the downloaded file to install.
 
 Screenshots of the main screens are in `app/screenshots/`. To refresh them:
 `./gradlew testDebugUnitTest -Droborazzi.test.record=true`.
