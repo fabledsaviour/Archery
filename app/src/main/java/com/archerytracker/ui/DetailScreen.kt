@@ -121,7 +121,11 @@ fun DetailScreen(
             }
 
             HorizontalDivider()
-            Text("Grouping", style = MaterialTheme.typography.titleMedium)
+            Text("Arrows by score", style = MaterialTheme.typography.titleMedium)
+            ScoreDistribution(arrows)
+
+            HorizontalDivider()
+            Text("Where your arrows landed", style = MaterialTheme.typography.titleMedium)
             if (round.segments.size > 1) {
                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     round.segments.forEachIndexed { i, seg ->
@@ -154,9 +158,18 @@ fun DetailScreen(
                 style = MaterialTheme.typography.bodySmall,
             )
 
+            val byEnd = d.arrowEntities.groupBy { it.endIndex }
+            val endAverages = (0 until round.totalEnds).map { byEnd[it].orEmpty() }
+                .takeWhile { it.isNotEmpty() }
+                .map { end -> end.sumOf { com.archerytracker.domain.ArrowValue.valueOf(it.value).points }.toDouble() / end.size }
+            if (endAverages.size >= 2) {
+                HorizontalDivider()
+                Text("Average arrow per end", style = MaterialTheme.typography.titleMedium)
+                EndAverageChart(endAverages, chartColors().training)
+            }
+
             HorizontalDivider()
             Text("Scorecard", style = MaterialTheme.typography.titleMedium)
-            val byEnd = d.arrowEntities.groupBy { it.endIndex }
             val ends = (0 until round.totalEnds).map { i ->
                 EndRow(i, byEnd[i].orEmpty().sortedBy { it.arrowIndex }, round.arrowsInEnd(i))
             }

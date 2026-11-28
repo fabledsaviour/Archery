@@ -65,10 +65,10 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /** Series colours, checked for colour-blind separation and contrast in each theme. */
-private data class ChartColors(val training: Color, val competition: Color)
+internal data class ChartColors(val training: Color, val competition: Color)
 
 @Composable
-private fun chartColors() = if (isSystemInDarkTheme()) {
+internal fun chartColors() = if (isSystemInDarkTheme()) {
     ChartColors(training = Color(0xFF5B8FE0), competition = Color(0xFFE0703F))
 } else {
     ChartColors(training = Color(0xFF2A6FDB), competition = Color(0xFFD2481F))
@@ -345,7 +345,7 @@ private fun EndsCard(e: EndAnalysis) {
 }
 
 @Composable
-private fun EndChart(averages: List<Double>, selected: Int?, color: Color, onSelect: (Int) -> Unit) {
+internal fun EndChart(averages: List<Double>, selected: Int?, color: Color, onSelect: (Int) -> Unit) {
     val ink = MaterialTheme.colorScheme.onSurface
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val grid = MaterialTheme.colorScheme.outlineVariant

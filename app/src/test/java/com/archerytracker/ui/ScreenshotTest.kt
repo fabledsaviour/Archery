@@ -138,7 +138,9 @@ class ScreenshotTest {
     @Test
     fun detail() {
         compose.setContent { ArcheryTheme { DetailScreen(db.dao(), 4, {}, {}, {}) } }
-        capture("4-round-summary", "Grouping")
+        capture("4-round-summary", "Arrows by score")
+        compose.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(androidx.compose.ui.test.hasText("Tap the chart to see an end."))
+        capture("4b-round-summary-lower", "Average arrow per end")
         compose.onNode(androidx.compose.ui.test.hasText("WA 70m (720)")).assertExists()
     }
 
