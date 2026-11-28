@@ -1,6 +1,8 @@
 package com.archerytracker.data
 
 import android.content.Context
+import androidx.room.AutoMigration
+import androidx.room.ColumnInfo
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Delete
@@ -19,6 +21,7 @@ import androidx.room.Update
 import com.archerytracker.domain.Arrow
 import com.archerytracker.domain.ArrowValue
 import com.archerytracker.domain.RoundDefinition
+import com.archerytracker.domain.ScoreSummary
 import kotlinx.coroutines.flow.Flow
 
 /** One round shot on one day. */
@@ -31,10 +34,21 @@ data class SessionEntity(
     val startedAt: Long,
     val completedAt: Long? = null,
     val notes: String = "",
+    /** "Training", "Competition", or an event name such as "BUCS". */
+    @ColumnInfo(defaultValue = "Training") val sessionType: String = "Training",
+    /** Set for rounds imported from a spreadsheet, which have a total but no arrows. */
+    val importedTotal: Int? = null,
+    val importedArrows: Int? = null,
+    val importedGolds: Int? = null,
+    /** Comma-separated end totals of an imported round, if the sheet had them. */
+    val importedEnds: String? = null,
 ) {
     val round: RoundDefinition
         get() = RoundDefinition(roundName, RoundDefinition.decodeSegments(segments))
     val isComplete: Boolean get() = completedAt != null
+    val isImported: Boolean get() = importedTotal != null
+    val importedEndTotals: List<Int>
+        get() = importedEnds?.split(",")?.mapNotNull { it.trim().toIntOrNull() }.orEmpty()
 }
 
 @Entity(
@@ -69,6 +83,21 @@ data class SessionWithArrows(
 ) {
     val arrows: List<Arrow>
         get() = arrowEntities.sortedWith(compareBy({ it.endIndex }, { it.arrowIndex })).map { it.toArrow() }
+
+    /** Score, arrow count and golds, from the arrows or from the imported totals. */
+    val summary: ScoreSummary
+        get() = if (session.isImported) {
+            ScoreSummary(
+                total = session.importedTotal!!,
+                arrows = session.importedArrows ?: session.round.totalArrows,
+                hits = session.importedArrows ?: session.round.totalArrows,
+                tens = 0,
+                xs = 0,
+                golds = session.importedGolds ?: 0,
+            )
+        } else {
+            ScoreSummary.of(arrows)
+        }
 }
 
 @Dao
@@ -101,9 +130,20 @@ interface ArcheryDao {
 
     @Query("UPDATE sessions SET notes = :notes WHERE id = :id")
     suspend fun setNotes(id: Long, notes: String)
+
+    @Query("SELECT * FROM sessions")
+    suspend fun allSessions(): List<SessionEntity>
+
+    @Insert
+    suspend fun insertSessions(sessions: List<SessionEntity>)
 }
 
-@Database(entities = [SessionEntity::class, ArrowEntity::class], version = 1, exportSchema = true)
+@Database(
+    entities = [SessionEntity::class, ArrowEntity::class],
+    version = 2,
+    exportSchema = true,
+    autoMigrations = [AutoMigration(from = 1, to = 2)],
+)
 abstract class ArcheryDatabase : RoomDatabase() {
     abstract fun dao(): ArcheryDao
 

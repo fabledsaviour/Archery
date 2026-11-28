@@ -30,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -45,9 +46,15 @@ import kotlinx.coroutines.launch
 @Composable
 fun NewRoundScreen(dao: ArcheryDao, onBack: () -> Unit, onStarted: (Long) -> Unit) {
     val scope = rememberCoroutineScope()
+    var sessionType by rememberSaveable { mutableStateOf("Training") }
     fun start(round: RoundDefinition) = scope.launch {
         val id = dao.insertSession(
-            SessionEntity(roundName = round.name, segments = round.encodeSegments(), startedAt = System.currentTimeMillis()),
+            SessionEntity(
+                roundName = round.name,
+                segments = round.encodeSegments(),
+                startedAt = System.currentTimeMillis(),
+                sessionType = sessionType,
+            ),
         )
         onStarted(id)
     }
@@ -66,6 +73,14 @@ fun NewRoundScreen(dao: ArcheryDao, onBack: () -> Unit, onStarted: (Long) -> Uni
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("This is a", style = MaterialTheme.typography.bodyMedium)
+                    listOf("Training", "Competition").forEach { type ->
+                        FilterChip(selected = sessionType == type, onClick = { sessionType = type }, label = { Text(type) })
+                    }
+                }
+            }
             item { Text("Standard rounds", style = MaterialTheme.typography.titleSmall) }
             items(WaRounds.all) { round ->
                 Card(Modifier.fillMaxWidth().clickable { start(round) }) {

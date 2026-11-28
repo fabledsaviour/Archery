@@ -56,7 +56,7 @@ fun StatsScreen(dao: ArcheryDao, onBack: () -> Unit) {
         val stats = remember(list) {
             RoundStats.byRound(
                 list.filter { it.session.isComplete }.map {
-                    RoundStats.Entry(it.session.roundName, it.session.startedAt, it.arrows.sumOf { a -> a.value.points }, it.session.round.maxScore)
+                    RoundStats.Entry(it.session.roundName, it.session.startedAt, it.summary.total, it.session.round.maxScore)
                 },
             )
         }

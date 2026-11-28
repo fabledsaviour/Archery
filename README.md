@@ -9,6 +9,10 @@ An Android app for scoring World Archery target rounds for one archer.
   Arrows on a line score the higher ring. Undo, remove an arrow, or tap any end on the scorecard to fix it.
 - **Round summary** with total, average per arrow, hits, 10s and Xs, a full scorecard, and your **grouping**:
   every placed arrow on the face, the group centre and average spread in cm.
+- **Import past rounds** from a CSV file (tap the upload icon on the home screen). In Google Sheets or Excel,
+  export the sheet with one round per row as CSV. Columns are found by name: `Date`, `Round Type` and `Score` are
+  required; `Session Type`, `Arrows Shot`, `Golds`, `Notes` and `End1`…`End20` are used when present.
+  Importing the same file twice skips rounds already there.
 - **History** of every round, and **stats** per round type: best, average and score over time.
 
 Everything is stored on the phone (Room database). No account or internet needed. Android 8.0+.
