@@ -33,6 +33,11 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             all {
+                it.testLogging {
+                    events("failed")
+                    exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+                    showStackTraces = true
+                }
                 it.systemProperty("robolectric.graphicsMode", "NATIVE")
                 it.systemProperty("roborazzi.test.record", System.getProperty("roborazzi.test.record") ?: "false")
                 // Optional: point Robolectric at pre-downloaded Android jars, e.g. on CI or offline.
