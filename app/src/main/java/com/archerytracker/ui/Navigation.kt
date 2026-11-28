@@ -38,6 +38,7 @@ fun ArcheryNavHost(dao: ArcheryDao) {
                 sessionId = id,
                 onBack = { nav.popBackStack() },
                 onFinished = { nav.navigate("detail/$id") { popUpTo("home") } },
+                onDeleted = { nav.popBackStack("home", inclusive = false) },
             )
         }
         composable("detail/{id}", arguments = idArg) { entry ->

@@ -3,6 +3,9 @@ package com.archerytracker.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.longClick
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.archerytracker.data.ArcheryDatabase
@@ -79,9 +82,11 @@ class ScreenshotTest {
     @After
     fun tearDown() = db.close()
 
-    private fun capture(name: String) {
-        compose.waitForIdle()
-        Thread.sleep(300)
+    /** Waits until [readyText] is on screen (the database has loaded), then saves a screenshot. */
+    private fun capture(name: String, readyText: String) {
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasText(readyText, substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.waitForIdle()
         compose.onRoot().captureRoboImage("screenshots/$name.png")
     }
@@ -89,31 +94,48 @@ class ScreenshotTest {
     @Test
     fun home() {
         compose.setContent { ArcheryTheme { HomeScreen(db.dao(), {}, { _, _ -> }, {}) } }
-        capture("1-home")
+        capture("1-home", "Oct 30")
+    }
+
+    @Test
+    fun longPressDeletesRound() {
+        compose.setContent { ArcheryTheme { HomeScreen(db.dao(), {}, { _, _ -> }, {}) } }
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasText("Oct 30", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        val rounds = compose.onAllNodes(androidx.compose.ui.test.hasText("WA 70m (720)"))
+        val before = rounds.fetchSemanticsNodes().size
+        rounds[1].performTouchInput { longClick() }
+        compose.onNode(androidx.compose.ui.test.hasText("Delete this round?")).assertExists()
+        capture("6-delete-round", "Delete this round?")
+        compose.onNode(androidx.compose.ui.test.hasText("Delete") and androidx.compose.ui.test.hasClickAction()).performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasText("WA 70m (720)")).fetchSemanticsNodes().size == before - 1
+        }
     }
 
     @Test
     fun newRound() {
         compose.setContent { ArcheryTheme { NewRoundScreen(db.dao(), {}, {}) } }
-        capture("2-new-round")
+        capture("2-new-round", "Portsmouth")
     }
 
     @Test
     fun scoringTarget() {
         compose.setContent { ArcheryTheme { ScoringScreen(db.dao(), sessionId, {}, {}) } }
-        capture("3-scoring-target")
+        capture("3-scoring-target", "End 5 of 12")
     }
 
     @Test
     fun detail() {
         compose.setContent { ArcheryTheme { DetailScreen(db.dao(), 4, {}, {}, {}) } }
-        capture("4-round-summary")
+        capture("4-round-summary", "Grouping")
         compose.onNode(androidx.compose.ui.test.hasText("WA 70m (720)")).assertExists()
     }
 
     @Test
     fun stats() {
         compose.setContent { ArcheryTheme { StatsScreen(db.dao(), {}) } }
-        capture("5-stats")
+        capture("5-stats", "Score over time")
     }
 }
