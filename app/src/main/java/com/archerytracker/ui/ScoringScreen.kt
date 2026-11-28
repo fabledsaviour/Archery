@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -151,6 +152,13 @@ class ScoringViewModel(private val dao: ArcheryDao, private val sessionId: Long)
         if (!s.isLastEnd) selectedEnd.value = s.currentEnd + 1
     }
 
+    fun delete(onDone: () -> Unit) {
+        viewModelScope.launch {
+            dao.deleteSession(sessionId)
+            onDone()
+        }
+    }
+
     fun finish(onDone: () -> Unit) {
         viewModelScope.launch {
             dao.setCompletedAt(sessionId, System.currentTimeMillis())
@@ -161,11 +169,18 @@ class ScoringViewModel(private val dao: ArcheryDao, private val sessionId: Long)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScoringScreen(dao: ArcheryDao, sessionId: Long, onBack: () -> Unit, onFinished: () -> Unit) {
+fun ScoringScreen(
+    dao: ArcheryDao,
+    sessionId: Long,
+    onBack: () -> Unit,
+    onFinished: () -> Unit,
+    onDeleted: () -> Unit = onBack,
+) {
     val vm: ScoringViewModel = viewModel(key = "score-$sessionId") { ScoringViewModel(dao, sessionId) }
     val state by vm.state.collectAsStateWithLifecycle()
     var useTarget by rememberSaveable { mutableStateOf(true) }
     var confirmFinish by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
@@ -175,6 +190,9 @@ fun ScoringScreen(dao: ArcheryDao, sessionId: Long, onBack: () -> Unit, onFinish
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 },
                 actions = {
+                    IconButton(onClick = { confirmDelete = true }, enabled = state != null) {
+                        Icon(Icons.Default.Delete, contentDescription = "Delete round")
+                    }
                     TextButton(onClick = { confirmFinish = true }, enabled = state != null) { Text("Finish") }
                 },
             )
@@ -248,6 +266,14 @@ fun ScoringScreen(dao: ArcheryDao, sessionId: Long, onBack: () -> Unit, onFinish
             Scorecard(s.ends, currentEnd = s.currentEnd, onSelect = vm::selectEnd)
             Spacer(Modifier.height(24.dp))
         }
+    }
+
+    if (confirmDelete) {
+        DeleteRoundDialog(
+            roundName = state?.round?.name ?: "This round",
+            onConfirm = { confirmDelete = false; vm.delete(onDeleted) },
+            onDismiss = { confirmDelete = false },
+        )
     }
 
     if (confirmFinish) {

@@ -15,7 +15,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -147,20 +146,16 @@ fun DetailScreen(
     }
 
     if (confirmDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete this round?") },
-            text = { Text("The round and all its arrows will be removed. This can't be undone.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    confirmDelete = false
-                    scope.launch {
-                        dao.deleteSession(sessionId)
-                        onDeleted()
-                    }
-                }) { Text("Delete") }
+        DeleteRoundDialog(
+            roundName = d.session.roundName,
+            onConfirm = {
+                confirmDelete = false
+                scope.launch {
+                    dao.deleteSession(sessionId)
+                    onDeleted()
+                }
             },
-            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
+            onDismiss = { confirmDelete = false },
         )
     }
 }

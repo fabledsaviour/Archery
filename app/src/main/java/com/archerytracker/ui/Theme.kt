@@ -12,9 +12,10 @@ private val Light = lightColorScheme(
     onPrimary = Color.White,
     primaryContainer = Color(0xFFB1F1BC),
     onPrimaryContainer = Color(0xFF00210B),
-    secondary = Color(0xFF8A5A00),
-    secondaryContainer = Color(0xFFFFDDB0),
-    onSecondaryContainer = Color(0xFF2C1800),
+    secondary = Color(0xFFB3261E),
+    onSecondary = Color.White,
+    secondaryContainer = Color(0xFFFFDAD6),
+    onSecondaryContainer = Color(0xFF410002),
 )
 
 private val Dark = darkColorScheme(
@@ -22,9 +23,10 @@ private val Dark = darkColorScheme(
     onPrimary = Color(0xFF003916),
     primaryContainer = Color(0xFF125229),
     onPrimaryContainer = Color(0xFFB1F1BC),
-    secondary = Color(0xFFFFB950),
-    secondaryContainer = Color(0xFF693F00),
-    onSecondaryContainer = Color(0xFFFFDDB0),
+    secondary = Color(0xFFFFB4AB),
+    onSecondary = Color(0xFF690005),
+    secondaryContainer = Color(0xFF93000A),
+    onSecondaryContainer = Color(0xFFFFDAD6),
 )
 
 @Composable
