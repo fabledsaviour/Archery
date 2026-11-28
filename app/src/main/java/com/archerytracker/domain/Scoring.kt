@@ -45,6 +45,8 @@ data class ScoreSummary(
     val hits: Int,
     val tens: Int,
     val xs: Int,
+    /** Arrows in the gold (9, 10 or X). */
+    val golds: Int = 0,
 ) {
     val averagePerArrow: Double get() = if (arrows == 0) 0.0 else total.toDouble() / arrows
 
@@ -55,6 +57,7 @@ data class ScoreSummary(
             hits = arrows.count { it.value.isHit },
             tens = arrows.count { it.value.isTenOrX },
             xs = arrows.count { it.value == ArrowValue.X },
+            golds = arrows.count { it.value.points >= 9 },
         )
     }
 }

@@ -41,7 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.archerytracker.data.ArcheryDao
 import com.archerytracker.domain.Grouping
-import com.archerytracker.domain.ScoreSummary
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -69,7 +68,9 @@ fun DetailScreen(
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 },
                 actions = {
-                    IconButton(onClick = onEditScores) { Icon(Icons.Default.Edit, contentDescription = "Edit scores") }
+                    if (!d.session.isImported) {
+                        IconButton(onClick = onEditScores) { Icon(Icons.Default.Edit, contentDescription = "Edit scores") }
+                    }
                     IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, contentDescription = "Delete round") }
                 },
             )
@@ -77,22 +78,41 @@ fun DetailScreen(
     ) { padding ->
         val round = d.session.round
         val arrows = d.arrows
-        val summary = ScoreSummary.of(arrows)
+        val summary = d.summary
         var segmentFilter by rememberSaveable { mutableIntStateOf(-1) }
 
         Column(
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val dateFormat = if (d.session.isImported) DateFormat.getDateInstance(DateFormat.FULL)
+            else DateFormat.getDateTimeInstance(DateFormat.FULL, DateFormat.SHORT)
             Text(
-                DateFormat.getDateTimeInstance(DateFormat.FULL, DateFormat.SHORT).format(Date(d.session.startedAt)),
+                "${dateFormat.format(Date(d.session.startedAt))} · ${d.session.sessionType}",
                 style = MaterialTheme.typography.bodyMedium,
             )
-            Text(round.description, style = MaterialTheme.typography.bodySmall)
+            if (!d.session.isImported) Text(round.description, style = MaterialTheme.typography.bodySmall)
+            if (d.session.notes.isNotBlank()) Text("Notes: ${d.session.notes}", style = MaterialTheme.typography.bodyMedium)
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatTile("Score", "${summary.total}", "of ${round.maxScore}", Modifier.weight(1f))
                 StatTile("Average", String.format(Locale.getDefault(), "%.2f", summary.averagePerArrow), "per arrow", Modifier.weight(1f))
+                StatTile("Golds", "${summary.golds}", "9s and 10s", Modifier.weight(1f))
+            }
+            if (d.session.isImported) {
+                Text(
+                    "Imported from your spreadsheet, so only the totals are known. Rounds you score in the app also show each arrow and your grouping.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val endTotals = d.session.importedEndTotals
+                if (endTotals.isNotEmpty()) {
+                    HorizontalDivider()
+                    Text("End totals", style = MaterialTheme.typography.titleMedium)
+                    EndTotalsCard(endTotals)
+                }
+                Spacer(Modifier.height(24.dp))
+                return@Column
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatTile("Hits", "${summary.hits}", "of ${summary.arrows}", Modifier.weight(1f))
@@ -167,6 +187,27 @@ fun StatTile(label: String, value: String, caption: String, modifier: Modifier =
             Text(label, style = MaterialTheme.typography.labelMedium)
             Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(caption.ifEmpty { " " }, style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+/** End totals of an imported round, with a running total. */
+@Composable
+private fun EndTotalsCard(endTotals: List<Int>) {
+    var running = 0
+    Column {
+        Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+            Text("End", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
+            Text("Score", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            Text("Total", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        }
+        endTotals.forEachIndexed { i, t ->
+            running += t
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Text("${i + 1}", Modifier.weight(1f))
+                Text("$t", Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End)
+                Text("$running", Modifier.weight(1f), textAlign = androidx.compose.ui.text.style.TextAlign.End, fontWeight = FontWeight.Bold)
+            }
         }
     }
 }

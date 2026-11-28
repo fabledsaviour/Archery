@@ -11,6 +11,7 @@ import androidx.test.core.app.ApplicationProvider
 import com.archerytracker.data.ArcheryDatabase
 import com.archerytracker.data.ArrowEntity
 import com.archerytracker.data.SessionEntity
+import com.archerytracker.data.importRounds
 import com.archerytracker.domain.Scoring
 import com.archerytracker.domain.WaRounds
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -136,6 +137,19 @@ class ScreenshotTest {
         compose.setContent { ArcheryTheme { DetailScreen(db.dao(), 4, {}, {}, {}) } }
         capture("4-round-summary", "Grouping")
         compose.onNode(androidx.compose.ui.test.hasText("WA 70m (720)")).assertExists()
+    }
+
+    @Test
+    fun importedRound() {
+        val csv = "Date,Session Type,Round Type,Arrows Shot,Score,Golds,Notes," + (1..20).joinToString(",") { "End$it" } + "\n" +
+            "1-Nov-2025,NEUAL,Portsmouth,60,376,3,League match," +
+            "17,17,24,20,16,20,17,19,22,25,24,19,8,24,21,17,16,18,15,17\n"
+        val id = runBlocking {
+            db.dao().importRounds(com.archerytracker.domain.CsvImport.parse(csv).rounds)
+            db.dao().allSessions().first { it.isImported }.id
+        }
+        compose.setContent { ArcheryTheme { DetailScreen(db.dao(), id, {}, {}, {}) } }
+        capture("7-imported-round", "End totals")
     }
 
     @Test
