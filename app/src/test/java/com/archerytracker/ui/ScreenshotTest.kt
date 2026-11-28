@@ -41,6 +41,11 @@ class ScreenshotTest {
     fun setUp() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), ArcheryDatabase::class.java)
             .allowMainThreadQueries()
+            // Run Room's queries on the calling (main) thread. Otherwise a Flow emission from
+            // Room's background thread can drive a Compose test frame there, and Android
+            // rejects layout calls off the main thread (CalledFromWrongThreadException).
+            .setQueryExecutor { it.run() }
+            .setTransactionExecutor { it.run() }
             .build()
         val dao = db.dao()
         val round = WaRounds.all.first { it.name == "WA 70m (720)" }
