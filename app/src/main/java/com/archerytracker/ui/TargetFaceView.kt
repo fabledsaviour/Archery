@@ -13,11 +13,17 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -39,7 +45,7 @@ private const val FACE_FRACTION = 0.9f
 /**
  * Draws a WA target face with plotted arrows. When [onPlace] is set, pressing on the face
  * shows a marker with the score under the finger; dragging moves it and lifting places it.
- * The score is shown above the finger so it stays visible.
+ * A magnified circle above the finger shows exactly where the arrow will go, with its score.
  */
 @Composable
 fun TargetFaceView(
@@ -78,7 +84,7 @@ fun TargetFaceView(
         }
     }
 
-    Canvas(modifier.fillMaxWidth().aspectRatio(1f).then(input)) {
+    Canvas(modifier.fillMaxWidth().aspectRatio(1f).semantics { contentDescription = "Target face" }.then(input)) {
         val radius = size.width / 2f * FACE_FRACTION
         drawFace(face, radius)
 
@@ -114,15 +120,63 @@ fun TargetFaceView(
             drawLine(Color.Black.copy(alpha = 0.5f), Offset(0f, p.y), Offset(size.width, p.y), 1.dp.toPx())
             drawCircle(Color.White, 8.dp.toPx(), p)
             drawCircle(Color(0xFFD50000), 6.dp.toPx(), p)
-            val layout = textMeasurer.measure(
-                value.label,
-                TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, color = Color.Black),
-            )
-            val labelPos = Offset(p.x - layout.size.width / 2f, (p.y - 36.dp.toPx() - layout.size.height).coerceAtLeast(0f))
-            drawCircle(Color.White.copy(alpha = 0.9f), layout.size.height * 0.75f, labelPos + Offset(layout.size.width / 2f, layout.size.height / 2f))
-            drawText(layout, topLeft = labelPos)
+            drawLoupe(face, radius, arrows, p, value, textMeasurer)
         }
     }
+}
+
+/** How much the loupe magnifies the face. */
+private const val LOUPE_ZOOM = 3f
+
+/**
+ * A magnified circle of the face around [p], drawn above the finger (or below it near the top
+ * edge) so the exact spot can be seen while the finger covers it. The score shows under it.
+ */
+private fun DrawScope.drawLoupe(
+    face: TargetFace,
+    radius: Float,
+    arrows: List<PlottedArrow>,
+    p: Offset,
+    value: ArrowValue,
+    textMeasurer: androidx.compose.ui.text.TextMeasurer,
+) {
+    val loupeR = 56.dp.toPx()
+    val lift = loupeR + 40.dp.toPx()
+    val above = p.y - lift - loupeR >= 0f
+    val lc = Offset(
+        p.x.coerceIn(loupeR, size.width - loupeR),
+        if (above) p.y - lift else p.y + lift,
+    )
+    val clip = Path().apply { addOval(Rect(lc, loupeR)) }
+    drawCircle(Color.Black.copy(alpha = 0.25f), loupeR + 3.dp.toPx(), lc + Offset(0f, 2.dp.toPx()))
+    clipPath(clip) {
+        drawCircle(Color(0xFFF2F2F2), loupeR, lc)
+        // Map the spot under the finger to the loupe centre, LOUPE_ZOOM times larger.
+        withTransform({
+            translate(lc.x - p.x, lc.y - p.y)
+            scale(LOUPE_ZOOM, LOUPE_ZOOM, pivot = p)
+        }) { drawFace(face, radius) }
+        for (arrow in arrows) {
+            val q = Offset(center.x + arrow.x * radius, center.y + arrow.y * radius)
+            val m = lc + (q - p) * LOUPE_ZOOM
+            drawCircle(Color(0xFF1B1B1B), 7.5.dp.toPx(), m)
+            drawCircle(Color(0xFF76FF03), 6.dp.toPx(), m)
+        }
+        val arm = 10.dp.toPx()
+        drawLine(Color(0xFFD50000), lc - Offset(arm, 0f), lc + Offset(arm, 0f), 2.dp.toPx())
+        drawLine(Color(0xFFD50000), lc - Offset(0f, arm), lc + Offset(0f, arm), 2.dp.toPx())
+        drawCircle(Color(0xFFD50000), 3.dp.toPx(), lc, style = Stroke(1.5.dp.toPx()))
+    }
+    drawCircle(Color.White, loupeR, lc, style = Stroke(3.dp.toPx()))
+    drawCircle(Color(0xFF444444), loupeR + 1.5.dp.toPx(), lc, style = Stroke(1.dp.toPx()))
+
+    val labelCenter = Offset(lc.x + loupeR * 0.75f, lc.y - loupeR * 0.75f)
+    val (bg, fg) = FaceColors.chip(value)
+    val coloured = textMeasurer.measure(value.label, TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, color = fg))
+    val pill = coloured.size.height * 0.75f
+    drawCircle(Color(0xFF1B1B1B), pill + 1.5.dp.toPx(), labelCenter)
+    drawCircle(bg, pill, labelCenter)
+    drawText(coloured, topLeft = labelCenter - Offset(coloured.size.width / 2f, coloured.size.height / 2f))
 }
 
 private fun DrawScope.drawFace(face: TargetFace, radius: Float) {

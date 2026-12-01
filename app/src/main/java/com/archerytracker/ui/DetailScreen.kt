@@ -3,6 +3,8 @@ package com.archerytracker.ui
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -41,6 +43,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.archerytracker.data.ArcheryDao
 import com.archerytracker.domain.Grouping
+import com.archerytracker.domain.RoundAnalysis
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -119,6 +123,8 @@ fun DetailScreen(
                 StatTile("10s", "${summary.tens}", "incl. X", Modifier.weight(1f))
                 StatTile("Xs", "${summary.xs}", "", Modifier.weight(1f))
             }
+
+            RoundSummary(arrows, round)
 
             HorizontalDivider()
             Text("Arrows by score", style = MaterialTheme.typography.titleMedium)
@@ -223,4 +229,57 @@ private fun EndTotalsCard(endTotals: List<Int>) {
             }
         }
     }
+}
+
+/** How the round went: first half against second half, grouping, and best and weakest ends. */
+@Composable
+private fun RoundSummary(arrows: List<com.archerytracker.domain.Arrow>, round: com.archerytracker.domain.RoundDefinition) {
+    val halves = remember(arrows) { RoundAnalysis.halves(arrows) } ?: return
+    val ends = remember(arrows) { RoundAnalysis.endResults(arrows) }
+    val oneFace = round.segments.size == 1
+    val cmPerUnit = round.segments.first().face.diameterCm / 2f
+    val change = halves.change
+
+    HorizontalDivider()
+    Text("How the round went", style = MaterialTheme.typography.titleMedium)
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        StatTile(
+            "Ends ${halves.firstEnds.first}–${halves.firstEnds.last}",
+            "%.2f".format(halves.firstAverage),
+            "per arrow",
+            Modifier.weight(1f).fillMaxHeight(),
+        )
+        StatTile(
+            "Ends ${halves.secondEnds.first}–${halves.secondEnds.last}",
+            "%.2f".format(halves.secondAverage),
+            "${if (change >= 0) "+" else "−"}${"%.2f".format(abs(change))} per arrow",
+            Modifier.weight(1f).fillMaxHeight(),
+        )
+    }
+    val arrowsPerHalf = arrows.count { it.endIndex + 1 in halves.secondEnds }
+    Text(RoundAnalysis.halfSentence(halves, arrowsPerHalf), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+
+    val notes = buildList {
+        val first = halves.firstGroup
+        val second = halves.secondGroup
+        if (oneFace && first != null && second != null) {
+            val cm = (second.spread - first.spread) * cmPerUnit
+            add(
+                when {
+                    cm > 0.5f -> "Your group opened up by ${"%.1f".format(cm)}cm in the second half."
+                    cm < -0.5f -> "Your group tightened by ${"%.1f".format(-cm)}cm in the second half."
+                    else -> "Your group stayed about the same size all round."
+                },
+            )
+            val a = first.directionLabel()
+            val b = second.directionLabel()
+            add(if (a == b) "It sat $a in both halves." else "It sat $a in the first half and $b in the second.")
+        }
+        if (ends.size >= 2) {
+            val best = ends.maxBy { it.total }
+            val worst = ends.minBy { it.total }
+            add("Best end: end ${best.end} with ${best.total}. Weakest: end ${worst.end} with ${worst.total}.")
+        }
+    }
+    notes.forEach { Text(it, style = MaterialTheme.typography.bodyMedium) }
 }
