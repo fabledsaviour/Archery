@@ -136,6 +136,21 @@ class ScreenshotTest {
     }
 
     @Test
+    fun loupeWhilePlacing() {
+        compose.setContent { ArcheryTheme { ScoringScreen(db.dao(), sessionId, {}, {}) } }
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasText("End 5 of 12")).fetchSemanticsNodes().isNotEmpty()
+        }
+        // Press just off the gold and hold, without lifting, so the magnifier shows.
+        compose.onNode(androidx.compose.ui.test.hasContentDescription("Target face")).performTouchInput {
+            down(center + androidx.compose.ui.geometry.Offset(width * 0.09f, height * 0.04f))
+            moveBy(androidx.compose.ui.geometry.Offset(2f, 2f))
+        }
+        compose.waitForIdle()
+        compose.onRoot().captureRoboImage("screenshots/3b-placing-arrow.png")
+    }
+
+    @Test
     fun detail() {
         compose.setContent { ArcheryTheme { DetailScreen(db.dao(), 4, {}, {}, {}) } }
         capture("4-round-summary", "Arrows by score")
