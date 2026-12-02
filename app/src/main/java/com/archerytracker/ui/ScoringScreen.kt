@@ -35,6 +35,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -68,6 +69,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 data class EndRow(val index: Int, val arrows: List<ArrowEntity>, val expected: Int) {
     val values: List<ArrowValue> get() = arrows.map { ArrowValue.valueOf(it.value) }.sortedBy { it.ordinal }
@@ -180,6 +182,7 @@ fun ScoringScreen(
     val vm: ScoringViewModel = viewModel(key = "score-$sessionId") { ScoringViewModel(dao, sessionId) }
     val state by vm.state.collectAsStateWithLifecycle()
     var useTarget by rememberSaveable { mutableStateOf(true) }
+    var showEarlier by rememberSaveable { mutableStateOf(true) }
     var confirmFinish by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     val marks by remember { dao.observeMarks() }.collectAsState(initial = emptyList())
@@ -226,8 +229,21 @@ fun ScoringScreen(
             }
 
             if (useTarget) {
-                val plotted = s.earlierArrowsAtDistance.mapNotNull { a ->
-                    if (a.x != null && a.y != null) PlottedArrow(a.x, a.y, emphasised = false) else null
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "Show earlier ends, faded",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(checked = showEarlier, onCheckedChange = { showEarlier = it })
+                }
+                val earlier = if (showEarlier) s.earlierArrowsAtDistance else emptyList()
+                val plotted = earlier.mapNotNull { a ->
+                    if (a.x != null && a.y != null) {
+                        PlottedArrow(a.x, a.y, emphasised = false, alpha = fadeForEndsAgo(abs(s.currentEnd - a.endIndex)))
+                    } else {
+                        null
+                    }
                 } + s.current.arrows.mapIndexedNotNull { i, a ->
                     if (a.x != null && a.y != null) PlottedArrow(a.x, a.y, emphasised = true, label = "${i + 1}") else null
                 }
@@ -401,3 +417,9 @@ fun Scorecard(ends: List<EndRow>, currentEnd: Int? = null, onSelect: ((Int) -> U
         }
     }
 }
+
+/**
+ * How visible an arrow from an earlier end is while scoring: the end before is faint and
+ * older ends fade further, so the arrows being placed now stand out.
+ */
+fun fadeForEndsAgo(endsAgo: Int): Float = (0.4f - 0.08f * (endsAgo - 1)).coerceIn(0.12f, 0.4f)

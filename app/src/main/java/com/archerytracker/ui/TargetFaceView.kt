@@ -36,8 +36,14 @@ import com.archerytracker.domain.Grouping
 import com.archerytracker.domain.Scoring
 import com.archerytracker.domain.TargetFace
 
-/** An arrow to draw on the face. [emphasised] arrows are drawn larger and fully opaque. */
-data class PlottedArrow(val x: Float, val y: Float, val emphasised: Boolean = true, val label: String? = null)
+/** An arrow to draw on the face. [emphasised] arrows are drawn larger; [alpha] fades arrows from earlier ends. */
+data class PlottedArrow(
+    val x: Float,
+    val y: Float,
+    val emphasised: Boolean = true,
+    val label: String? = null,
+    val alpha: Float = 1f,
+)
 
 /** Fraction of the canvas half-width taken by the face; the rest is space for misses. */
 private const val FACE_FRACTION = 0.9f
@@ -91,7 +97,7 @@ fun TargetFaceView(
         for (arrow in arrows) {
             val p = Offset(center.x + arrow.x * radius, center.y + arrow.y * radius)
             val r = if (arrow.emphasised) 6.dp.toPx() else 4.dp.toPx()
-            val alpha = if (arrow.emphasised) 1f else 0.55f
+            val alpha = arrow.alpha
             drawCircle(Color(0xFF1B1B1B).copy(alpha = alpha), r + 1.5.dp.toPx(), p)
             drawCircle(Color(0xFF76FF03).copy(alpha = alpha), r, p)
             arrow.label?.let {
@@ -159,8 +165,8 @@ private fun DrawScope.drawLoupe(
         for (arrow in arrows) {
             val q = Offset(center.x + arrow.x * radius, center.y + arrow.y * radius)
             val m = lc + (q - p) * LOUPE_ZOOM
-            drawCircle(Color(0xFF1B1B1B), 7.5.dp.toPx(), m)
-            drawCircle(Color(0xFF76FF03), 6.dp.toPx(), m)
+            drawCircle(Color(0xFF1B1B1B).copy(alpha = arrow.alpha), 7.5.dp.toPx(), m)
+            drawCircle(Color(0xFF76FF03).copy(alpha = arrow.alpha), 6.dp.toPx(), m)
         }
         val arm = 10.dp.toPx()
         drawLine(Color(0xFFD50000), lc - Offset(arm, 0f), lc + Offset(arm, 0f), 2.dp.toPx())

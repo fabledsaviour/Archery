@@ -56,7 +56,7 @@ fun DetailScreen(
     dao: ArcheryDao,
     sessionId: Long,
     onBack: () -> Unit,
-    onEditScores: () -> Unit,
+    onEditRound: () -> Unit,
     onDeleted: () -> Unit,
 ) {
     val data by remember(sessionId) { dao.observeSession(sessionId) }.collectAsState(initial = null)
@@ -72,9 +72,7 @@ fun DetailScreen(
                     IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back") }
                 },
                 actions = {
-                    if (!d.session.isImported) {
-                        IconButton(onClick = onEditScores) { Icon(Icons.Default.Edit, contentDescription = "Edit scores") }
-                    }
+                    IconButton(onClick = onEditRound) { Icon(Icons.Default.Edit, contentDescription = "Edit round") }
                     IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Default.Delete, contentDescription = "Delete round") }
                 },
             )

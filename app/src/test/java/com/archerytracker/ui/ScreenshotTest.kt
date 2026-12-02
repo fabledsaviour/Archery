@@ -3,6 +3,7 @@ package com.archerytracker.ui
 import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
@@ -221,5 +222,27 @@ class ScreenshotTest {
         capture("9-profile", "Riverside Bowmen")
         compose.onNode(androidx.compose.ui.test.hasScrollAction()).performScrollToNode(androidx.compose.ui.test.hasText("Add mark"))
         capture("10-profile-marks", "3rd stitch")
+    }
+
+    @Test
+    fun editRound() {
+        compose.setContent { ArcheryTheme { EditRoundScreen(db.dao(), 4, {}, {}) } }
+        capture("11-edit-round", "Save changes")
+    }
+
+    @Test
+    fun editRoundRefusesRoundTheArrowsDontFit() {
+        val portsmouth = WaRounds.all.first { it.name == "Portsmouth" }
+        compose.setContent { ArcheryTheme { EditRoundScreen(db.dao(), 4, {}, {}) } }
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasText("Save changes")).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNode(androidx.compose.ui.test.hasText("WA 70m (720)")).performClick()
+        compose.onNode(androidx.compose.ui.test.hasText(portsmouth.name)).performClick()
+        compose.waitUntil(5_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasText("arrows", substring = true) and androidx.compose.ui.test.hasText("End 1 has", substring = true))
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNode(androidx.compose.ui.test.hasText("Save changes")).assertIsNotEnabled()
     }
 }
