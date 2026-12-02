@@ -52,13 +52,25 @@ fun ArcheryNavHost(dao: ArcheryDao) {
                 onDeleted = { nav.popBackStack("home", inclusive = false) },
             )
         }
+        composable("edit/{id}", arguments = idArg) { entry ->
+            val id = entry.arguments!!.getLong("id")
+            EditRoundScreen(
+                dao = dao,
+                sessionId = id,
+                onBack = { nav.popBackStack() },
+                onEditScores = {
+                    nav.popBackStack()
+                    nav.navigate("score/$id")
+                },
+            )
+        }
         composable("detail/{id}", arguments = idArg) { entry ->
             val id = entry.arguments!!.getLong("id")
             DetailScreen(
                 dao = dao,
                 sessionId = id,
                 onBack = { nav.popBackStack() },
-                onEditScores = { nav.navigate("score/$id") },
+                onEditRound = { nav.navigate("edit/$id") },
                 onDeleted = { nav.popBackStack("home", inclusive = false) },
             )
         }

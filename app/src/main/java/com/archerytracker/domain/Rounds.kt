@@ -166,3 +166,19 @@ object WaRounds {
         ),
     )
 }
+
+/**
+ * Why arrows already shot can't be moved onto this round, or null if they fit: every arrow's end
+ * must exist in the round and no end may hold more arrows than the round allows.
+ */
+fun RoundDefinition.whyArrowsDontFit(arrows: List<Arrow>): String? {
+    if (arrows.isEmpty()) return null
+    val lastEnd = arrows.maxOf { it.endIndex }
+    if (lastEnd >= totalEnds) return "This round has $totalEnds ends, but arrows were shot in ${lastEnd + 1}."
+    arrows.groupBy { it.endIndex }.toSortedMap().forEach { (end, list) ->
+        if (list.size > arrowsInEnd(end)) {
+            return "End ${end + 1} has ${list.size} arrows, but this round has ${arrowsInEnd(end)} an end."
+        }
+    }
+    return null
+}

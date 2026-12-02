@@ -111,6 +111,10 @@ interface ArcheryDao {
     @Query("SELECT * FROM sessions WHERE id = :id")
     fun observeSession(id: Long): Flow<SessionWithArrows?>
 
+    @Transaction
+    @Query("SELECT * FROM sessions WHERE id = :id")
+    suspend fun session(id: Long): SessionWithArrows?
+
     @Insert
     suspend fun insertSession(session: SessionEntity): Long
 
