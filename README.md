@@ -16,6 +16,7 @@ An Android app for scoring World Archery target rounds for one archer.
 - **History** of every round, and a **Dashboard** tab: personal bests, recent form, score over time with a 10-round average, scores by year and by session type, and how your score changes from end to end through a round. Imported rounds are included.
 - **Round summary** when you finish: first half against second half (fatigue or a second wind), how your group changed, and best and weakest ends.
 - **Magnifier** while placing an arrow, so you can see exactly where it will go.
+- **Indoor or outdoor** on every round, chosen when starting or editing it. The dashboard can show indoor and outdoor scores separately.
 - **Profile** tab: name, club, bow type, draw length, limb weight and weight on the fingers, brace height, tiller, arrow details, and crawl or sight marks for each distance. The mark for the distance you are shooting shows on the scoring screen.
 
 Everything is stored on the phone (Room database). No account or internet needed. Android 8.0+.

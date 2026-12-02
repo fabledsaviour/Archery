@@ -57,6 +57,7 @@ import com.archerytracker.domain.Dashboard
 import com.archerytracker.domain.EndAnalysis
 import com.archerytracker.domain.RoundDashboard
 import com.archerytracker.domain.TrendPoint
+import com.archerytracker.domain.Venue
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -86,6 +87,7 @@ private fun Int.grouped() = String.format(Locale.UK, "%,d", this)
 fun DashboardScreen(dao: ArcheryDao, bottomBar: @Composable () -> Unit = {}) {
     val sessions by remember { dao.observeSessions() }.collectAsState(initial = null)
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    var venueFilter by rememberSaveable { mutableStateOf<Venue?>(null) }
 
     Scaffold(topBar = { TopAppBar(title = { Text("Dashboard") }) }, bottomBar = bottomBar) { padding ->
         val list = sessions ?: return@Scaffold
@@ -98,7 +100,10 @@ fun DashboardScreen(dao: ArcheryDao, bottomBar: @Composable () -> Unit = {}) {
             return@Scaffold
         }
         val roundName = chosen?.takeIf { it in overview.roundNames } ?: overview.roundNames.first()
-        val dash = remember(records, roundName) { Dashboard.forRound(records, roundName) } ?: return@Scaffold
+        val venues = remember(records, roundName) { Dashboard.venues(records, roundName) }
+        // Only filter by a venue this round has been shot at.
+        val venue = venueFilter?.takeIf { it in venues }
+        val dash = remember(records, roundName, venue) { Dashboard.forRound(records, roundName, venue) } ?: return@Scaffold
 
         LazyColumn(
             contentPadding = PaddingValues(
@@ -122,6 +127,28 @@ fun DashboardScreen(dao: ArcheryDao, bottomBar: @Composable () -> Unit = {}) {
                             FilterChip(selected = name == roundName, onClick = { chosen = name }, label = { Text(name) })
                         }
                     }
+                }
+            }
+            if (venues.size > 1) {
+                item {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = venue == null,
+                            onClick = { venueFilter = null },
+                            label = { Text("Both (${venues.values.sum()})") },
+                        )
+                        Venue.entries.filter { it in venues }.forEach { v ->
+                            FilterChip(selected = venue == v, onClick = { venueFilter = v }, label = { Text("${v.label} (${venues.getValue(v)})") })
+                        }
+                    }
+                }
+            } else {
+                item {
+                    Text(
+                        "All ${venues.keys.single().label.lowercase()}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
             }
             item { HeadlineTiles(dash) }
@@ -172,7 +199,7 @@ private fun TrendCard(d: RoundDashboard) {
     val p = d.trend[selected]
     ChartCard("Score over time") {
         Text(
-            "${p.date.format(dayFormat)} · ${p.sessionType}",
+            "${p.date.format(dayFormat)} · ${p.sessionType} · ${p.venue.label}",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

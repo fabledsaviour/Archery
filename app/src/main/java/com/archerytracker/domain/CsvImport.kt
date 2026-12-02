@@ -16,6 +16,8 @@ data class ImportedRound(
     val notes: String,
     /** End totals in order, when the sheet has them; empty otherwise. */
     val endTotals: List<Int>,
+    /** Null when the sheet doesn't say. */
+    val venue: Venue? = null,
 ) {
     /** The matching preset, or a single-distance round with ends of 3 when the name isn't known. */
     fun roundDefinition(): RoundDefinition {
@@ -31,7 +33,7 @@ data class CsvImportResult(val rounds: List<ImportedRound>, val problems: List<S
 /**
  * Reads a CSV export of a score sheet with one round per row. Columns are found by their
  * header names, so extra columns and column order don't matter. Required: Date, Round Type
- * (or Round) and Score. Optional: Session Type, Arrows Shot, Golds, Notes, End1…EndN.
+ * (or Round) and Score. Optional: Session Type, Arrows Shot, Golds, Notes, Venue (Indoor or Outdoor), End1…EndN.
  */
 object CsvImport {
     private val dateFormats: List<DateTimeFormatter> = listOf(
@@ -60,6 +62,7 @@ object CsvImport {
         val arrowsCol = col("arrows shot", "arrows")
         val goldsCol = col("golds", "gold")
         val notesCol = col("notes", "note")
+        val venueCol = col("venue", "indoor/outdoor", "indoor or outdoor", "location")
         val endCols = generateSequence(1) { it + 1 }
             .map { n -> header.indexOf("end$n").takeIf { it >= 0 } ?: header.indexOf("end $n").takeIf { it >= 0 } }
             .takeWhile { it != null }
@@ -96,6 +99,7 @@ object CsvImport {
                         golds = parseInt(cell(goldsCol)),
                         notes = cell(notesCol),
                         endTotals = endTotals,
+                        venue = Venue.parse(cell(venueCol)),
                     )
                 }
             }

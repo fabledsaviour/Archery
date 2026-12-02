@@ -30,6 +30,7 @@ suspend fun ArcheryDao.importRounds(rounds: List<ImportedRound>, zone: ZoneId = 
             completedAt = time,
             notes = r.notes,
             sessionType = r.sessionType,
+            venue = r.venue?.name ?: "",
             importedTotal = r.score,
             importedArrows = r.arrows,
             importedGolds = r.golds,

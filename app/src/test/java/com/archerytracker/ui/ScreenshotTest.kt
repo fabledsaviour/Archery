@@ -176,13 +176,13 @@ class ScreenshotTest {
     private fun seedSeason() {
         // A season of imported Portsmouth rounds with end totals, slowly improving, plus league matches.
         val rng = Random(3)
-        val header = "Date,Session Type,Round Type,Arrows Shot,Score,Golds," + (1..20).joinToString(",") { "End$it" }
+        val header = "Date,Session Type,Round Type,Arrows Shot,Score,Golds,Venue," + (1..20).joinToString(",") { "End$it" }
         val rows = (0 until 40).map { n ->
             val date = java.time.LocalDate.of(2025, 1, 6).plusWeeks(n.toLong())
             val type = if (n % 9 == 4) "NEUAL" else "Training"
             val base = 15 + n / 8
             val ends = (0 until 20).map { e -> (base + rng.nextInt(-3, 5) - e / 10).coerceIn(0, 30) }
-            "${date.dayOfMonth}/${date.monthValue}/${date.year},$type,Portsmouth,60,${ends.sum()},${rng.nextInt(0, 8)}," + ends.joinToString(",")
+            "${date.dayOfMonth}/${date.monthValue}/${date.year},$type,Portsmouth,60,${ends.sum()},${rng.nextInt(0, 8)},${if (n % 5 == 2) "Outdoor" else "Indoor"}," + ends.joinToString(",")
         }
         val csv = (listOf(header) + rows).joinToString("\n")
         runBlocking { db.dao().importRounds(com.archerytracker.domain.CsvImport.parse(csv).rounds) }

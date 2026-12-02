@@ -31,5 +31,6 @@ fun SessionWithArrows.toRecord(zone: ZoneId = ZoneId.systemDefault()): RoundReco
         arrows = summary.arrows,
         golds = if (session.isImported) session.importedGolds else summary.golds,
         endTotals = endTotals,
+        venue = session.venueOrUsual,
     )
 }

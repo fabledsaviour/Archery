@@ -181,7 +181,7 @@ private fun SessionCard(item: SessionWithArrows, onClick: () -> Unit, onLongClic
             Column(Modifier.weight(1f)) {
                 Text(round.name, style = MaterialTheme.typography.titleMedium)
                 Text(
-                    if (item.session.sessionType == "Training") date else "$date · ${item.session.sessionType}",
+                    listOfNotNull(date, item.session.sessionType.takeIf { it != "Training" }, item.session.venueOrUsual.label).joinToString(" · "),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (!item.session.isComplete) {

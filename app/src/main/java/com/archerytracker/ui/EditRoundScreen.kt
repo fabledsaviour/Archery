@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import com.archerytracker.data.ArcheryDao
 import com.archerytracker.data.SessionWithArrows
 import com.archerytracker.domain.RoundDefinition
+import com.archerytracker.domain.Venue
 import com.archerytracker.domain.WaRounds
 import com.archerytracker.domain.whyArrowsDontFit
 import kotlinx.coroutines.launch
@@ -68,6 +69,7 @@ fun EditRoundScreen(dao: ArcheryDao, sessionId: Long, onBack: () -> Unit, onEdit
 
     var round by remember { mutableStateOf(session.round) }
     var type by remember { mutableStateOf(session.sessionType) }
+    var venue by remember { mutableStateOf(session.venueOrUsual) }
     var date by remember { mutableStateOf(Instant.ofEpochMilli(session.startedAt).atZone(zone).toLocalDate()) }
     var notes by remember { mutableStateOf(session.notes) }
     var pickDate by remember { mutableStateOf(false) }
@@ -99,6 +101,11 @@ fun EditRoundScreen(dao: ArcheryDao, sessionId: Long, onBack: () -> Unit, onEdit
             )
             problem?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
 
+            Text("Indoor or outdoor", style = MaterialTheme.typography.labelLarge)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Venue.entries.forEach { v -> FilterChip(selected = venue == v, onClick = { venue = v }, label = { Text(v.label) }) }
+            }
+
             Text("Session type", style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 (listOf("Training", "Competition") + listOfNotNull(session.sessionType.takeIf { it !in listOf("Training", "Competition") }))
@@ -129,7 +136,7 @@ fun EditRoundScreen(dao: ArcheryDao, sessionId: Long, onBack: () -> Unit, onEdit
                 enabled = valid,
                 onClick = {
                     scope.launch {
-                        dao.updateSession(session.withEdits(round, type.trim(), date, notes.trim(), zone))
+                        dao.updateSession(session.withEdits(round, type.trim(), date, notes.trim(), zone, venue))
                         onBack()
                     }
                 },
@@ -166,6 +173,7 @@ fun com.archerytracker.data.SessionEntity.withEdits(
     date: LocalDate,
     notes: String,
     zone: ZoneId,
+    venue: Venue = venueOrUsual,
 ): com.archerytracker.data.SessionEntity {
     val started = Instant.ofEpochMilli(startedAt).atZone(zone)
     val shift = java.time.Duration.between(started, started.with(date)).toMillis()
@@ -173,6 +181,7 @@ fun com.archerytracker.data.SessionEntity.withEdits(
         roundName = round.name,
         segments = round.encodeSegments(),
         sessionType = sessionType,
+        venue = venue.name,
         notes = notes,
         startedAt = startedAt + shift,
         completedAt = completedAt?.plus(shift),

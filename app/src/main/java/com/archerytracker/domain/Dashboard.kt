@@ -14,6 +14,7 @@ data class RoundRecord(
     val golds: Int?,
     /** Totals of each end in order; empty when not known. */
     val endTotals: List<Int>,
+    val venue: Venue = Venue.OUTDOOR,
 ) {
     /** Anything other than training counts as a competition (BUCS, league matches and so on). */
     val isCompetition: Boolean get() = !sessionType.equals("Training", ignoreCase = true)
@@ -26,6 +27,7 @@ data class TrendPoint(
     val isCompetition: Boolean,
     /** Average of this round and up to [Dashboard.ROLLING] - 1 rounds before it. */
     val rollingAverage: Double,
+    val venue: Venue = Venue.OUTDOOR,
 )
 
 data class YearRow(val year: Int, val rounds: Int, val average: Double, val best: Int, val arrows: Int)
@@ -87,9 +89,13 @@ object Dashboard {
         return Overview(records.size, records.sumOf { it.arrows }, records.minOf { it.date }, names)
     }
 
-    fun forRound(records: List<RoundRecord>, roundName: String): RoundDashboard? {
+    /** How many rounds of [roundName] were shot at each venue. */
+    fun venues(records: List<RoundRecord>, roundName: String): Map<Venue, Int> =
+        records.filter { it.roundName == roundName }.groupingBy { it.venue }.eachCount()
+
+    fun forRound(records: List<RoundRecord>, roundName: String, venue: Venue? = null): RoundDashboard? {
         // Sort by date, keeping the original order for rounds on the same day.
-        val list = records.filter { it.roundName == roundName }.sortedBy { it.date }
+        val list = records.filter { it.roundName == roundName && (venue == null || it.venue == venue) }.sortedBy { it.date }
         if (list.isEmpty()) return null
         val scores = list.map { it.score }
         val recent = scores.takeLast(RECENT)
@@ -97,7 +103,7 @@ object Dashboard {
 
         val trend = list.mapIndexed { i, r ->
             val window = scores.subList(maxOf(0, i - ROLLING + 1), i + 1)
-            TrendPoint(r.date, r.score, r.sessionType, r.isCompetition, window.average())
+            TrendPoint(r.date, r.score, r.sessionType, r.isCompetition, window.average(), r.venue)
         }
         val years = list.groupBy { it.date.year }.map { (year, rs) ->
             YearRow(year, rs.size, rs.map { it.score }.average(), rs.maxOf { it.score }, rs.sumOf { it.arrows })
