@@ -99,6 +99,8 @@ class ImportAndMigrationTest {
         val s = sessions.single()
         assertEquals("Portsmouth", s.session.roundName)
         assertEquals("Training", s.session.sessionType)
+        assertEquals("", s.session.venue)
+        assertEquals(com.archerytracker.domain.Venue.INDOOR, s.session.venueOrUsual)
         assertNull(s.session.importedTotal)
         assertEquals(19, s.summary.total)
         assertEquals(2, s.summary.golds)

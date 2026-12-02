@@ -39,7 +39,9 @@ import com.archerytracker.data.SessionEntity
 import com.archerytracker.domain.RoundDefinition
 import com.archerytracker.domain.RoundSegment
 import com.archerytracker.domain.TargetFace
+import com.archerytracker.domain.Venue
 import com.archerytracker.domain.WaRounds
+import com.archerytracker.domain.usualVenue
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
@@ -47,6 +49,8 @@ import kotlinx.coroutines.launch
 fun NewRoundScreen(dao: ArcheryDao, onBack: () -> Unit, onStarted: (Long) -> Unit) {
     val scope = rememberCoroutineScope()
     var sessionType by rememberSaveable { mutableStateOf("Training") }
+    // Null until chosen: each round then uses where it is usually shot.
+    var venue by rememberSaveable { mutableStateOf<Venue?>(null) }
     fun start(round: RoundDefinition) = scope.launch {
         val id = dao.insertSession(
             SessionEntity(
@@ -54,6 +58,7 @@ fun NewRoundScreen(dao: ArcheryDao, onBack: () -> Unit, onStarted: (Long) -> Uni
                 segments = round.encodeSegments(),
                 startedAt = System.currentTimeMillis(),
                 sessionType = sessionType,
+                venue = (venue ?: round.usualVenue()).name,
             ),
         )
         onStarted(id)
@@ -81,13 +86,34 @@ fun NewRoundScreen(dao: ArcheryDao, onBack: () -> Unit, onStarted: (Long) -> Uni
                     }
                 }
             }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text("Shot", style = MaterialTheme.typography.bodyMedium)
+                    Venue.entries.forEach { v ->
+                        FilterChip(
+                            selected = venue == v,
+                            onClick = { venue = if (venue == v) null else v },
+                            label = { Text(v.label) },
+                        )
+                    }
+                }
+            }
+            if (venue == null) {
+                item {
+                    Text(
+                        "Leave both off and each round uses where it's usually shot, shown on its card.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             item { Text("Standard rounds", style = MaterialTheme.typography.titleSmall) }
             items(WaRounds.all) { round ->
                 Card(Modifier.fillMaxWidth().clickable { start(round) }) {
                     Column(Modifier.padding(16.dp)) {
                         Text(round.name, style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "${round.description}\n${round.totalArrows} arrows · max ${round.maxScore}",
+                            "${round.description}\n${round.totalArrows} arrows · max ${round.maxScore} · ${(venue ?: round.usualVenue()).label}",
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }

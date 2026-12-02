@@ -23,6 +23,8 @@ import com.archerytracker.domain.Arrow
 import com.archerytracker.domain.ArrowValue
 import com.archerytracker.domain.RoundDefinition
 import com.archerytracker.domain.ScoreSummary
+import com.archerytracker.domain.Venue
+import com.archerytracker.domain.usualVenue
 import kotlinx.coroutines.flow.Flow
 
 /** One round shot on one day. */
@@ -43,10 +45,13 @@ data class SessionEntity(
     val importedGolds: Int? = null,
     /** Comma-separated end totals of an imported round, if the sheet had them. */
     val importedEnds: String? = null,
+    /** A [Venue] name, or empty for the round's usual venue. */
+    @ColumnInfo(defaultValue = "") val venue: String = "",
 ) {
     val round: RoundDefinition
         get() = RoundDefinition(roundName, RoundDefinition.decodeSegments(segments))
     val isComplete: Boolean get() = completedAt != null
+    val venueOrUsual: Venue get() = Venue.fromName(venue) ?: round.usualVenue()
     val isImported: Boolean get() = importedTotal != null
     val importedEndTotals: List<Int>
         get() = importedEnds?.split(",")?.mapNotNull { it.trim().toIntOrNull() }.orEmpty()
@@ -165,9 +170,9 @@ interface ArcheryDao {
 
 @Database(
     entities = [SessionEntity::class, ArrowEntity::class, ProfileEntity::class, MarkEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = true,
-    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3)],
+    autoMigrations = [AutoMigration(from = 1, to = 2), AutoMigration(from = 2, to = 3), AutoMigration(from = 3, to = 4)],
 )
 abstract class ArcheryDatabase : RoomDatabase() {
     abstract fun dao(): ArcheryDao

@@ -90,7 +90,7 @@ fun DetailScreen(
             val dateFormat = if (d.session.isImported) DateFormat.getDateInstance(DateFormat.FULL)
             else DateFormat.getDateTimeInstance(DateFormat.FULL, DateFormat.SHORT)
             Text(
-                "${dateFormat.format(Date(d.session.startedAt))} · ${d.session.sessionType}",
+                "${dateFormat.format(Date(d.session.startedAt))} · ${d.session.sessionType} · ${d.session.venueOrUsual.label}",
                 style = MaterialTheme.typography.bodyMedium,
             )
             if (!d.session.isImported) Text(round.description, style = MaterialTheme.typography.bodySmall)
