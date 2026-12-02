@@ -186,7 +186,7 @@ private fun RoundPicker(current: RoundDefinition, selected: RoundDefinition, onS
     val options = (listOf(current) + WaRounds.all).distinctBy { it.name to it.encodeSegments() }
     ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }) {
         OutlinedTextField(
-            value = selected.name,
+            value = selected.name + (if (selected.segments.size == 1) " · ends of ${selected.segments.single().arrowsPerEnd}" else ""),
             onValueChange = {},
             readOnly = true,
             label = { Text("Round") },
@@ -195,8 +195,9 @@ private fun RoundPicker(current: RoundDefinition, selected: RoundDefinition, onS
         )
         ExposedDropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             options.forEach { r ->
+                val ends = if (r.segments.size == 1) " · ends of ${r.segments.single().arrowsPerEnd}" else ""
                 DropdownMenuItem(
-                    text = { Text(if (r == current) "${r.name} (as saved)" else r.name) },
+                    text = { Text((if (r == current) "${r.name} (as saved)" else r.name) + ends) },
                     onClick = { onSelect(r); open = false },
                 )
             }

@@ -47,4 +47,28 @@ class EditRoundTest {
         assertTrue(fadeForEndsAgo(2) < fadeForEndsAgo(1))
         assertEquals(0.12f, fadeForEndsAgo(19), 1e-6f)
     }
+
+    @Test
+    fun portsmouthInEndsOfSixCountsAsPortsmouth() {
+        val sixes = WaRounds.all.filter { it.name == "Portsmouth" }.single { it.segments.single().arrowsPerEnd == 6 }
+        assertEquals(60, sixes.totalArrows)
+        assertEquals(600, sixes.maxScore)
+        assertEquals("20yd · 60cm · 10×6", sixes.description)
+
+        // Arrows shot in ends of 6 fit the 6s version but not the 3s version.
+        val shot = (0 until 10).flatMap { e -> List(6) { Arrow(e, ArrowValue.EIGHT) } }
+        assertNull(sixes.whyArrowsDontFit(shot))
+        assertEquals("End 1 has 6 arrows, but this round has 3 an end.", portsmouth.whyArrowsDontFit(shot))
+
+        assertEquals("Portsmouth", canonicalRoundName(" portsmouth "))
+        assertEquals("Club shoot", canonicalRoundName("Club shoot"))
+
+        val day = LocalDate.of(2026, 12, 1)
+        val records = listOf(
+            RoundRecord(day, canonicalRoundName("Portsmouth"), "Training", 400, 600, 60, null, emptyList()),
+            RoundRecord(day.plusDays(1), canonicalRoundName("portsmouth"), "Training", 420, 600, 60, null, emptyList()),
+        )
+        assertEquals(listOf("Portsmouth"), Dashboard.overview(records)!!.roundNames)
+        assertEquals(2, Dashboard.forRound(records, "Portsmouth")!!.rounds)
+    }
 }

@@ -237,8 +237,8 @@ class ScreenshotTest {
         compose.waitUntil(10_000) {
             compose.onAllNodes(androidx.compose.ui.test.hasText("Save changes")).fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNode(androidx.compose.ui.test.hasText("WA 70m (720)")).performClick()
-        compose.onNode(androidx.compose.ui.test.hasText(portsmouth.name)).performClick()
+        compose.onNode(androidx.compose.ui.test.hasText("WA 70m (720) · ends of 6")).performClick()
+        compose.onNode(androidx.compose.ui.test.hasText("${portsmouth.name} · ends of 3")).performClick()
         compose.waitUntil(5_000) {
             compose.onAllNodes(androidx.compose.ui.test.hasText("arrows", substring = true) and androidx.compose.ui.test.hasText("End 1 has", substring = true))
                 .fetchSemanticsNodes().isNotEmpty()

@@ -132,13 +132,18 @@ data class RoundDefinition(
     }
 }
 
-/** Standard rounds offered when starting a new round: World Archery plus the Portsmouth. */
+/**
+ * Standard rounds offered when starting a new round: World Archery plus the Portsmouth, in ends
+ * of 3 or 6. Rounds are grouped by name in stats, so different end sizes of one round count together.
+ */
 object WaRounds {
     private fun single(name: String, distance: Int, face: TargetFace, ends: Int, perEnd: Int) =
         RoundDefinition(name, listOf(RoundSegment(distance, face, ends, perEnd)))
 
     val all: List<RoundDefinition> = listOf(
         RoundDefinition("Portsmouth", listOf(RoundSegment(20, TargetFace.FULL_60, 20, 3, inYards = true))),
+        // The same 60 arrows shot as 10 ends of 6. It shares the name, so both count as one round in stats.
+        RoundDefinition("Portsmouth", listOf(RoundSegment(20, TargetFace.FULL_60, 10, 6, inYards = true))),
         single("WA 18m (indoor)", 18, TargetFace.FULL_40, 20, 3),
         single("WA 18m triple spot", 18, TargetFace.TRIPLE_40, 20, 3),
         single("WA 25m (indoor)", 25, TargetFace.FULL_60, 20, 3),
@@ -182,3 +187,7 @@ fun RoundDefinition.whyArrowsDontFit(arrows: List<Arrow>): String? {
     }
     return null
 }
+
+/** The preset name matching [name], ignoring case and spaces at the ends, or [name] as it is. */
+fun canonicalRoundName(name: String): String =
+    WaRounds.all.firstOrNull { it.name.equals(name.trim(), ignoreCase = true) }?.name ?: name.trim()

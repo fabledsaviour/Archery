@@ -1,6 +1,7 @@
 package com.archerytracker.data
 
 import com.archerytracker.domain.RoundRecord
+import com.archerytracker.domain.canonicalRoundName
 import java.time.Instant
 import java.time.ZoneId
 
@@ -23,7 +24,7 @@ fun SessionWithArrows.toRecord(zone: ZoneId = ZoneId.systemDefault()): RoundReco
     }
     return RoundRecord(
         date = Instant.ofEpochMilli(session.startedAt).atZone(zone).toLocalDate(),
-        roundName = session.roundName,
+        roundName = canonicalRoundName(session.roundName),
         sessionType = session.sessionType,
         score = summary.total,
         maxScore = round.maxScore,
