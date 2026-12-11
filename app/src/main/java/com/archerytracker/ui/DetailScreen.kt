@@ -42,6 +42,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.archerytracker.data.ArcheryDao
+import com.archerytracker.data.toRecord
+import com.archerytracker.data.toRecords
+import com.archerytracker.domain.AverageArrow
+import com.archerytracker.domain.EndTips
 import com.archerytracker.domain.Grouping
 import com.archerytracker.domain.RoundAnalysis
 import kotlin.math.abs
@@ -60,6 +64,7 @@ fun DetailScreen(
     onDeleted: () -> Unit,
 ) {
     val data by remember(sessionId) { dao.observeSession(sessionId) }.collectAsState(initial = null)
+    val all by remember { dao.observeSessions() }.collectAsState(initial = emptyList())
     var confirmDelete by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val d = data ?: return
@@ -81,6 +86,12 @@ fun DetailScreen(
         val round = d.session.round
         val arrows = d.arrows
         val summary = d.summary
+        // Your usual average arrow from the rounds before this one.
+        val usual = remember(all, d) {
+            val earlier = all.filter { it.session.id != sessionId && it.session.startedAt < d.session.startedAt }.toRecords()
+            val record = d.toRecord()
+            AverageArrow.baseline(earlier, record.roundName, record.venue)
+        }
         var segmentFilter by rememberSaveable { mutableIntStateOf(-1) }
 
         Column(
@@ -98,7 +109,12 @@ fun DetailScreen(
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 StatTile("Score", "${summary.total}", "of ${round.maxScore}", Modifier.weight(1f))
-                StatTile("Average", String.format(Locale.getDefault(), "%.2f", summary.averagePerArrow), "per arrow", Modifier.weight(1f))
+                StatTile(
+                    "Average",
+                    String.format(Locale.getDefault(), "%.2f", summary.averagePerArrow),
+                    usual?.let { "per arrow, usual ${String.format(Locale.getDefault(), "%.2f", it.value)}" } ?: "per arrow",
+                    Modifier.weight(1f),
+                )
                 StatTile("Golds", "${summary.golds}", "9s and 10s", Modifier.weight(1f))
             }
             if (d.session.isImported) {
@@ -123,6 +139,7 @@ fun DetailScreen(
             }
 
             RoundSummary(arrows, round)
+            usual?.let { EndTipsSection(arrows, it) }
 
             HorizontalDivider()
             Text("Arrows by score", style = MaterialTheme.typography.titleMedium)
@@ -194,6 +211,26 @@ fun DetailScreen(
             },
             onDismiss = { confirmDelete = false },
         )
+    }
+}
+
+/** The ends that came in below your usual average arrow, each with a tip. */
+@Composable
+private fun EndTipsSection(arrows: List<com.archerytracker.domain.Arrow>, usual: AverageArrow) {
+    val tips = remember(arrows, usual) { EndTips.forRound(arrows, usual.value) }
+    HorizontalDivider()
+    Text("Ends below your usual", style = MaterialTheme.typography.titleMedium)
+    Text(
+        "Your usual is ${"%.2f".format(usual.value)} an arrow, from your last ${usual.rounds} " +
+            "${if (usual.rounds == 1) "round" else "rounds"} of this kind. " +
+            "An end is flagged when it averages a point or more an arrow below that.",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (tips.isEmpty()) {
+        Text("No end fell below your usual. Well shot.", style = MaterialTheme.typography.bodyMedium)
+    } else {
+        tips.forEach { EndTipCard(it) }
     }
 }
 

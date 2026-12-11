@@ -57,6 +57,7 @@ import com.archerytracker.domain.Dashboard
 import com.archerytracker.domain.EndAnalysis
 import com.archerytracker.domain.RoundDashboard
 import com.archerytracker.domain.TrendPoint
+import com.archerytracker.domain.AverageArrow
 import com.archerytracker.domain.Venue
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -152,6 +153,7 @@ fun DashboardScreen(dao: ArcheryDao, bottomBar: @Composable () -> Unit = {}) {
                 }
             }
             item { HeadlineTiles(dash) }
+            AverageArrow.of(records, roundName, venue)?.let { avg -> item { AverageArrowTiles(avg) } }
             if (dash.trend.size >= 2) item { TrendCard(dash) }
             dash.ends?.let { ends -> item { EndsCard(ends) } }
             item { YearsCard(dash) }
@@ -179,6 +181,31 @@ private fun HeadlineTiles(d: RoundDashboard) {
             StatTile("Competition best", d.competitionBest?.toString() ?: "–", "", Modifier.weight(1f).fillMaxHeight())
             StatTile("Golds", d.goldsPerRound?.one() ?: "–", "per round", Modifier.weight(1f).fillMaxHeight())
         }
+    }
+}
+
+@Composable
+private fun AverageArrowTiles(a: AverageArrow) {
+    val two = { v: Double -> String.format(Locale.UK, "%.2f", v) }
+    val change = a.change
+    Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        StatTile(
+            "Average arrow",
+            two(a.value),
+            "last ${a.rounds} ${if (a.rounds == 1) "round" else "rounds"}",
+            Modifier.weight(1f).fillMaxHeight(),
+        )
+        StatTile(
+            "Last round",
+            two(a.latest),
+            when {
+                change == null -> "per arrow"
+                abs(change) < 0.005 -> "average unchanged"
+                else -> "moved it ${if (change > 0) "+" else "−"}${two(abs(change))}"
+            },
+            Modifier.weight(1f).fillMaxHeight(),
+        )
+        StatTile("All time", two(a.allTime), "per arrow", Modifier.weight(1f).fillMaxHeight())
     }
 }
 
