@@ -25,6 +25,8 @@ import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -59,7 +61,12 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.archerytracker.data.ArcheryDao
 import com.archerytracker.data.ArrowEntity
 import com.archerytracker.data.SessionEntity
+import com.archerytracker.data.toRecord
+import com.archerytracker.data.toRecords
 import com.archerytracker.domain.ArrowValue
+import com.archerytracker.domain.AverageArrow
+import com.archerytracker.domain.EndTip
+import com.archerytracker.domain.EndTips
 import com.archerytracker.domain.RoundDefinition
 import com.archerytracker.domain.Scoring
 import com.archerytracker.domain.TargetFace
@@ -67,6 +74,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -82,6 +90,8 @@ data class ScoringUiState(
     val round: RoundDefinition,
     val ends: List<EndRow>,
     val currentEnd: Int,
+    /** Your usual average arrow for this round from earlier rounds, or null on your first one. */
+    val usual: AverageArrow? = null,
 ) {
     val current: EndRow get() = ends[currentEnd]
     val face: TargetFace get() = round.segmentForEnd(currentEnd).face
@@ -89,6 +99,27 @@ data class ScoringUiState(
     val arrowsShot: Int get() = ends.sumOf { it.arrows.size }
     val isLastEnd: Boolean get() = currentEnd == ends.lastIndex
     val allFull: Boolean get() = ends.all { it.isFull }
+
+    val averagePerArrow: Double get() = if (arrowsShot == 0) 0.0 else runningTotal.toDouble() / arrowsShot
+
+    /**
+     * The end that has just been shot: the current end once it is full, or the one before when
+     * you've moved on and not shot yet. Its tip stays up until the first arrow of the next end.
+     */
+    val justShotEnd: Int?
+        get() = when {
+            current.isFull -> currentEnd
+            current.arrows.isEmpty() && currentEnd > 0 && ends[currentEnd - 1].isFull -> currentEnd - 1
+            else -> null
+        }
+
+    /** A tip for the end just shot, when it came in below your usual. */
+    val endTip: EndTip?
+        get() {
+            val end = justShotEnd ?: return null
+            val usual = usual ?: return null
+            return EndTips.forEnd(ends.flatMap { e -> e.arrows.map { it.toArrow() } }, end, usual.value)
+        }
 
     /** Arrows from earlier ends at the same distance, shown faded on the face. */
     val earlierArrowsAtDistance: List<ArrowEntity>
@@ -102,7 +133,15 @@ data class ScoringUiState(
 class ScoringViewModel(private val dao: ArcheryDao, private val sessionId: Long) : ViewModel() {
     private val selectedEnd = MutableStateFlow<Int?>(null)
 
-    val state: StateFlow<ScoringUiState?> = combine(dao.observeSession(sessionId), selectedEnd) { data, selected ->
+    /** Your usual average arrow from the rounds finished before this one. */
+    private val usual = dao.observeSessions().map { all ->
+        val me = all.firstOrNull { it.session.id == sessionId } ?: return@map null
+        val earlier = all.filter { it.session.id != sessionId && it.session.startedAt < me.session.startedAt }.toRecords()
+        val record = me.toRecord()
+        AverageArrow.baseline(earlier, record.roundName, record.venue)
+    }
+
+    val state: StateFlow<ScoringUiState?> = combine(dao.observeSession(sessionId), selectedEnd, usual) { data, selected, usual ->
         data ?: return@combine null
         val round = data.session.round
         val byEnd = data.arrowEntities.groupBy { it.endIndex }
@@ -112,7 +151,7 @@ class ScoringViewModel(private val dao: ArcheryDao, private val sessionId: Long)
         val firstOpen = ends.indexOfFirst { !it.isFull }.let { if (it < 0) ends.lastIndex else it }
         val current = selected?.coerceIn(0, ends.lastIndex) ?: firstOpen
         if (selected == null) selectedEnd.value = current
-        ScoringUiState(data.session, round, ends, current)
+        ScoringUiState(data.session, round, ends, current, usual)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun addArrow(value: ArrowValue, x: Float? = null, y: Float? = null) {
@@ -222,6 +261,7 @@ fun ScoringScreen(
                     Text("${s.arrowsShot}/${s.round.totalArrows} arrows", style = MaterialTheme.typography.bodySmall)
                 }
             }
+            if (s.arrowsShot > 0 || s.usual != null) AverageArrowLine(s)
 
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 SegmentedButton(useTarget, { useTarget = true }, SegmentedButtonDefaults.itemShape(0, 2)) { Text("Target") }
@@ -264,6 +304,7 @@ fun ScoringScreen(
             }
 
             CurrentEnd(s.current, onRemove = vm::removeArrow)
+            s.endTip?.let { EndTipCard(it) }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = vm::undo, modifier = Modifier.weight(1f)) {
@@ -314,6 +355,42 @@ fun ScoringScreen(
             },
             dismissButton = { TextButton(onClick = { confirmFinish = false }) { Text("Keep scoring") } },
         )
+    }
+}
+
+/** This round's average arrow so far against your usual one. */
+@Composable
+private fun AverageArrowLine(s: ScoringUiState) {
+    val usual = s.usual
+    val text = buildString {
+        if (s.arrowsShot > 0) append("Average arrow ${"%.2f".format(s.averagePerArrow)}")
+        if (usual != null) {
+            if (isNotEmpty()) append(" · ")
+            append("your usual ${"%.2f".format(usual.value)}")
+            if (s.arrowsShot > 0) {
+                val diff = s.averagePerArrow - usual.value
+                append(if (diff >= 0) " (+${"%.2f".format(diff)})" else " (−${"%.2f".format(-diff)})")
+            }
+        }
+    }
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+/** A tip after an end that came in below your usual average. */
+@Composable
+fun EndTipCard(tip: EndTip, modifier: Modifier = Modifier) {
+    Card(
+        modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                "End ${tip.end}: ${tip.total}, about ${"%.0f".format(tip.shortfall)} below your usual ${"%.0f".format(tip.usual)}",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onTertiaryContainer,
+            )
+            Text(tip.tip, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onTertiaryContainer)
+        }
     }
 }
 
