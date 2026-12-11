@@ -137,6 +137,29 @@ class ScreenshotTest {
     }
 
     @Test
+    fun scoringTipAfterLowEnd() {
+        // Finish end 5 with four arrows low in the red, well under the usual from earlier rounds.
+        runBlocking {
+            listOf(-0.05f, 0.04f, 0.1f, -0.02f).forEachIndexed { n, x ->
+                val y = 0.52f + n * 0.03f
+                db.dao().insertArrow(
+                    ArrowEntity(
+                        sessionId = sessionId, endIndex = 4, arrowIndex = 2 + n,
+                        value = Scoring.valueAt(com.archerytracker.domain.TargetFace.FULL_122, x, y).name, x = x, y = y,
+                    ),
+                )
+            }
+        }
+        compose.setContent { ArcheryTheme { ScoringScreen(db.dao(), sessionId, {}, {}) } }
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(androidx.compose.ui.test.hasText("below your usual", substring = true)).fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNode(androidx.compose.ui.test.hasScrollAction())
+            .performScrollToNode(androidx.compose.ui.test.hasText("below your usual", substring = true))
+        capture("12-end-tip", "below your usual")
+    }
+
+    @Test
     fun loupeWhilePlacing() {
         compose.setContent { ArcheryTheme { ScoringScreen(db.dao(), sessionId, {}, {}) } }
         compose.waitUntil(10_000) {
